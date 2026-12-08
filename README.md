@@ -52,12 +52,18 @@ With an interactive map and flexible location search, SakaySense aims to make pu
 | Feature | Description |
 |---|---|
 | **Interactive Map** | Explore locations and view selected origin and destination markers. |
+| **Road-Following Path** | The map draws an animated path along real roads (OSRM + OpenStreetMap, no API key) and uses its road distance for fare estimates. It is a driving path, not an official jeepney, bus or motorela route, and falls back to a straight link if the service is unavailable. |
 | **Smart Location Search** | Search for destinations using place names, landmarks, and addresses. |
 | **Trip Planner** | Select starting points and destinations to explore available travel options. |
 | **Vehicle Options** | Explore supported transportation types, including jeepneys, buses, and motorelas. |
 | **Fare Estimator** | View estimated fares based on passenger categories. |
 | **Passenger Categories** | Supports Regular, Student, and Senior Citizen fare categories. |
 | **Delay Reports** | Report and review transportation delays. |
+| **Step-by-Step Trip Guide** | Plain-language instructions for each trip (where to board, how to pay, when to say “Para po”), built only from known distance, fare and time estimates. |
+| **Shareable Trip Links** | Share or copy a link that reopens the same trip on any device (place names and coordinates only; “My current location” is never shared). |
+| **Commute Budget** | See the estimated weekly and 4-week cost from trips per day and days per week. |
+| **Commuter Tips** | General etiquette and safety tips, clearly labelled as non-official. |
+| **Installable & Offline Shell** | Install it as an app (PWA); the interface still opens offline, while the map, search and routing need a connection. |
 | **Filters & Sorting** | Filter options by vehicle type and sort by lowest fare or shortest time. |
 | **Recent & Saved Trips** | Re-open recent searches and favorite trips (stored in your browser only). |
 | **Report Incorrect Info** | One-tap report from any route card, prefilled with the trip details. |
@@ -210,13 +216,13 @@ Open the printed address. Serving over `http://localhost` (or `https://`) is nee
 ### 5. Run the Checks
 
 ```bash
-npm test           # 10 dependency-free unit tests (fare, routes, saved trips, report validation); Node 18+
+npm test           # 16 dependency-free unit tests (fare, routes, road parsing, saved trips, share links, guide, report validation); Node 18+
 npm run check      # syntax check of every script
 ```
 
 ### Environment Variables and API Keys
 
-None. Basemap tiles (Esri / OpenStreetMap / OpenTopoMap) and place search (OpenStreetMap Nominatim) need no key. Do not add paid or key-based services to the front end; any key placed in client code is public.
+None. Basemap tiles (Esri / OpenStreetMap / OpenTopoMap) and place search (OpenStreetMap Nominatim) need no key. Road paths come from the free public OSRM demo server (`router.project-osrm.org`); it is for light use, so self-host OSRM or add caching before a high-traffic launch (see `js/roads.js`). Do not add paid or key-based services to the front end; any key placed in client code is public.
 
 ### Deployment
 
@@ -224,6 +230,8 @@ Because it is a static site, deploy the `SakaySense/` folder as-is:
 
 - **GitHub Pages:** Settings → Pages → deploy from a branch, and publish the `SakaySense/` folder (use a GitHub Action or copy its contents to `/docs`).
 - **Netlify / Cloudflare Pages / Vercel:** build command empty, publish directory `SakaySense`.
+
+The service worker (`sw.js`) only runs on `https://` or `localhost`. When you change files, bump `CACHE` in `sw.js` so installed copies refresh.
 
 Nominatim's usage policy limits heavy traffic; for a public launch with many users, host your own geocoder or add caching.
 
@@ -299,13 +307,16 @@ SakaySense/
 ├── images/                # README screenshots
 ├── SakaySense/            # the web app (deploy this folder)
 │   ├── index.html
+│   ├── logo.svg           # SakaySense logo and favicon
+│   ├── manifest.webmanifest, sw.js   # installable app + offline shell
 │   ├── styles.css
 │   ├── app.js             # wiring / state
 │   └── js/
 │       ├── fare-rules.js  # editable, documented fare rules
 │       ├── routes-data.js # verified routes (empty by default)
 │       ├── data.js        # place shortcuts, travel assumptions, demo reports
-│       ├── fare.js, routes.js, saved.js, reports.js
+│       ├── fare.js, routes.js, guide.js, saved.js, share.js, reports.js
+│       ├── roads.js       # road-following path (OSRM)
 │       └── map.js, geocoder.js, location-field.js, utils.js
 ├── tests/core.test.js     # npm test
 ├── package.json
