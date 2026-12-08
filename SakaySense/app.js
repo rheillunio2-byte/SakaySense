@@ -23,6 +23,8 @@
       ...[["sm-cdo", "SM City CDO"], ["cogon-market", "Cogon Market"], ["ustp", "USTP"]].map(([id, name]) =>
         el("button", { type: "button", dataset: { place: id }, text: name }))));
     state.planned = null;
+    roadSeq += 1; handlers.road = null; // cancel any road lookup still in flight
+    SS.Map.clearRoute();
     SS.Fare.setTrip(null);
   }
 
@@ -33,6 +35,59 @@
       : o ? `Map centred on ${o.name} (A).` : d ? `Map centred on ${d.name} (B).` : "Map of Cagayan de Oro. Choose a starting point and a destination to see them here.";
   }
 
+  /* Handlers shared by every render of the result cards. `road` / `roadStatus` are updated as the road path loads. */
+  const handlers = {
+    road: null, roadStatus: "idle",
+    saveTrip() {
+      const res = SS.Saved.toggleSaved(state.origin, state.destination);
+      SS.Saved.render();
+      toast({ saved: "Trip saved on this device.", removed: "Saved trip removed.", full: "Saved trips are full (20). Remove one first.", invalid: "This trip can't be saved (e.g. 'My current location')." }[res]);
+    },
+    async shareTrip() {
+      const res = await SS.Share.share(state.origin, state.destination);
+      const msg = { shared: "Trip shared.", copied: "Trip link copied. Paste it anywhere to share.", invalid: "This trip can't be shared (e.g. 'My current location').", failed: "Couldn't copy the link. Try again or copy the address bar." }[res];
+      if (msg) toast(msg);
+    },
+    reportIncorrect({ origin, dest, label }) {
+      SS.Reports.prefill({ location: `${origin.name} → ${dest.name}`, issue: "Incorrect route or fare info", details: `About: ${label}. ` });
+    },
+    useDistance(p) {
+      SS.Fare.setDistance(p.roadKm);
+      $("fares").scrollIntoView({ behavior: SS.util.prefersReducedMotion() ? "auto" : "smooth" });
+      toast("Distance set from your planned trip.");
+    },
+  };
+
+  let roadSeq = 0;
+
+  function renderResults() {
+    const planned = SS.Routes.render($("routeResults"), state.origin, state.destination, state.category, handlers);
+    state.planned = planned;
+    if (!planned.tooClose) SS.Fare.setTrip({ km: planned.roadKm, from: state.origin.name, to: state.destination.name });
+    else SS.Fare.setTrip(null);
+    return planned;
+  }
+
+  /* Fetch the road-following path; fall back to the straight link (already on the map) if it fails. */
+  async function loadRoad(token) {
+    const o = state.origin, d = state.destination;
+    const hit = SS.Roads.cached(o, d);
+    if (!hit) { handlers.roadStatus = "loading"; $("mapSummary").textContent = "Finding the road path…"; renderResults(); }
+    try {
+      const road = hit || await SS.Roads.route(o, d);
+      if (token !== roadSeq) return; // a newer search replaced this one
+      handlers.road = road; handlers.roadStatus = "ready";
+      SS.Map.setRoute(road.coords, SS.Roads.keyOf(o, d));
+      renderResults();
+      $("mapSummary").textContent = `Road path from ${o.name} (A) to ${d.name} (B): about ${formatKm(road.km)} by road.`;
+    } catch (err) {
+      if (token !== roadSeq) return;
+      handlers.road = null; handlers.roadStatus = "failed";
+      renderResults();
+      $("mapSummary").textContent = `Road path unavailable${err && err.message ? " (" + err.message + ")" : ""}. Showing a straight link instead.`;
+    }
+  }
+
   function findRoutes() {
     if (!state.origin || !state.destination) {
       if (!state.origin) originField.showError("Choose a starting point from the suggestions.");
@@ -40,25 +95,13 @@
       toast("Please choose both locations.");
       return;
     }
-    const planned = SS.Routes.render($("routeResults"), state.origin, state.destination, state.category, {
-      saveTrip() {
-        const res = SS.Saved.toggleSaved(state.origin, state.destination);
-        SS.Saved.render();
-        toast({ saved: "Trip saved on this device.", removed: "Saved trip removed.", full: "Saved trips are full (20). Remove one first.", invalid: "This trip can't be saved (e.g. 'My current location')." }[res]);
-      },
-      reportIncorrect({ origin, dest, label }) {
-        SS.Reports.prefill({ location: `${origin.name} → ${dest.name}`, issue: "Incorrect route or fare info", details: `About: ${label}. ` });
-      },
-      useDistance(p) {
-        SS.Fare.setDistance(p.roadKm);
-        $("fares").scrollIntoView({ behavior: SS.util.prefersReducedMotion() ? "auto" : "smooth" });
-        toast("Distance set from your planned trip.");
-      },
-    });
-    state.planned = planned;
+    const token = ++roadSeq;
+    handlers.road = SS.Roads.cached(state.origin, state.destination);
+    handlers.roadStatus = handlers.road ? "ready" : "idle";
+    const planned = renderResults();
     if (SS.Saved.addRecent(state.origin, state.destination)) SS.Saved.render();
-    if (!planned.tooClose) SS.Fare.setTrip({ km: planned.roadKm, from: state.origin.name, to: state.destination.name });
-    else SS.Fare.setTrip(null);
+    if (!planned.tooClose) loadRoad(token);
+    else SS.Map.clearRoute();
   }
 
   /* Load a recent/saved trip into both fields, then plan it. */
@@ -164,7 +207,21 @@
     });
   }
 
+  /* Gentle reveal-on-scroll and a header that gains a shadow once the page scrolls. Skipped for reduced motion. */
+  function initMotion() {
+    const header = document.querySelector(".topbar");
+    const onScroll = () => header && header.classList.toggle("is-scrolled", window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    if (SS.util.prefersReducedMotion() || !("IntersectionObserver" in window)) return;
+    const targets = document.querySelectorAll(".section-head, .transport-card, .fare-copy, .fare-calculator, .report-list, .report-form, .closing-cta, .planner-panel, .map-panel");
+    document.documentElement.classList.add("js-reveal");
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    targets.forEach((t, i) => { t.classList.add("reveal"); t.style.setProperty("--d", `${(i % 3) * 90}ms`); io.observe(t); });
+  }
+
   function initChrome() {
+    initMotion();
     $("year").textContent = new Date().getFullYear();
     const toggle = $("menuToggle"), nav = $("mobileNav");
     const setMenu = (open) => { nav.hidden = !open; toggle.setAttribute("aria-expanded", String(open)); toggle.textContent = open ? "✕" : "☰"; };
@@ -172,6 +229,18 @@
     nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !nav.hidden) { setMenu(false); toggle.focus(); } });
     $("planTripBtn").addEventListener("click", () => $("route-search").scrollIntoView({ behavior: SS.util.prefersReducedMotion() ? "auto" : "smooth" }));
+  }
+
+  /* Installable app + offline shell (only on https:// or localhost). */
+  function initInstall() {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    const btn = $("installBtn");
+    let deferred = null;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; if (btn) btn.hidden = false; });
+    if (btn) btn.addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; btn.hidden = true; });
+    window.addEventListener("appinstalled", () => { if (btn) btn.hidden = true; });
   }
 
   function start() {
@@ -190,6 +259,9 @@
     SS.Saved.init({ onPick: loadTrip });
     describeMap();
     showHint();
+    const shared = SS.Share.decode(location.hash);
+    if (shared) { loadTrip(shared); $("route-search").scrollIntoView({ behavior: "auto" }); toast("Opened a shared trip."); }
+    initInstall();
     SS.__app = { state, findRoutes }; // handy for debugging in the console
   }
 

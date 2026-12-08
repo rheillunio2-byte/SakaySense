@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#081b33" />
   <meta name="description" content="SakaySense helps commuters in Cagayan de Oro search places on an interactive map, explore transport options, estimate fares, and share transportation delay reports." />
   <title>SakaySense — Navigate Smarter</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://router.project-osrm.org" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,15 +20,15 @@
   <noscript><p style="padding:16px;text-align:center;background:#faf3df">SakaySense needs JavaScript to search places, show the map and estimate fares.</p></noscript>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="SakaySense home"><span class="brand-mark">S<span>↗</span></span><span>sakay<span class="brand-light">sense</span></span></a>
+    <a class="brand" href="#" aria-label="SakaySense home"><img class="brand-logo" src="logo.svg" alt="" width="38" height="38"><span>sakay<span class="brand-light">sense</span></span></a>
     <nav class="desktop-nav">
-      <a class="active" href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
+      <a class="active" href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#tips">Tips</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
     </nav>
     <button class="top-cta" id="planTripBtn" type="button">Plan a trip <span>↗</span></button>
     <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
   </header>
   <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" hidden>
-    <a href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
+    <a href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#tips">Tips</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
   </nav>
 
   <main>
@@ -48,7 +51,7 @@
               <path d="M-20 110 C80 130 130 75 210 120 S340 190 580 110" stroke="#fff" stroke-width="2" stroke-dasharray="8 10" fill="none"/>
               <path d="M90 -20 L160 470 M310 -20 L260 470 M470 -20 L390 470 M-20 290 L580 230" stroke="#fff" stroke-width="15" fill="none"/>
               <path d="M90 -20 L160 470 M310 -20 L260 470 M470 -20 L390 470 M-20 290 L580 230" stroke="#d6dfd9" stroke-width="1.5" fill="none"/>
-              <path d="M90 355 C150 310 165 205 250 190 S350 265 430 205 S475 120 510 65" stroke="#0e7890" stroke-width="7" stroke-linecap="round" fill="none"/>
+              <path class="hero-route" pathLength="1" d="M90 355 C150 310 165 205 250 190 S350 265 430 205 S475 120 510 65" stroke="#0e7890" stroke-width="7" stroke-linecap="round" fill="none"/>
               <path d="M90 355 C150 310 165 205 250 190 S350 265 430 205 S475 120 510 65" stroke="#fff" stroke-width="2" stroke-dasharray="5 10" fill="none"/>
               <g fill="#8aa99b" opacity=".65"><rect x="25" y="25" width="55" height="35" rx="5"/><rect x="190" y="28" width="68" height="43" rx="5"/><rect x="370" y="280" width="70" height="42" rx="5"/><rect x="30" y="205" width="58" height="44" rx="5"/><rect x="455" y="335" width="70" height="38" rx="5"/></g>
               <g font-family="DM Sans" font-size="11" fill="#71857d"><text x="20" y="175">WESTBOUND</text><text x="345" y="35">CITY CENTER</text><text x="390" y="390">EASTBOUND</text></g>
@@ -104,7 +107,7 @@
       <div class="map-panel">
         <div id="map" class="map" role="region" aria-label="Interactive map of Cagayan de Oro. Drag to pan, scroll or use the plus and minus buttons to zoom."></div>
         <p class="map-summary" id="mapSummary" aria-live="polite"></p>
-        <p class="map-credit">Basemap tiles © Esri (switchable in the layers menu). Place search by OpenStreetMap Nominatim. Locations are shown for orientation — they are not official transit routes.</p>
+        <p class="map-credit">Basemap tiles © Esri (switchable in the layers menu). Place search by OpenStreetMap Nominatim. Road paths by OSRM using OpenStreetMap data. Locations are shown for orientation — they are not official transit routes.</p>
       </div>
     </section>
 
@@ -117,6 +120,18 @@
       </div>
     </section>
 
+    <section class="section tips-section" id="tips">
+      <div class="section-head"><div><span class="section-kicker">RIDE LIKE A LOCAL</span><h2>Small habits,<br>smoother rides.</h2></div><p>General commuter tips. They are not official guidance — rules and routes can change.</p></div>
+      <div class="tips-grid">
+        <article class="tip-card"><span class="tip-no">01</span><h3>Ask before you board</h3><p>Check the signboard and confirm with the driver that the vehicle passes your destination.</p></article>
+        <article class="tip-card"><span class="tip-no">02</span><h3>Keep coins and small bills</h3><p>Exact change speeds up payment. Pass fare forward and say “Bayad po.”</p></article>
+        <article class="tip-card"><span class="tip-no">03</span><h3>Bring a valid ID</h3><p>Students and senior citizens are entitled to fare discounts in the Philippines; carry your ID. The app's 20% figure is a sample.</p></article>
+        <article class="tip-card"><span class="tip-no">04</span><h3>Say “Para po” early</h3><p>Signal a little before your stop and wait for the vehicle to fully stop before stepping off.</p></article>
+        <article class="tip-card"><span class="tip-no">05</span><h3>Allow extra time</h3><p>Rain and rush hours slow everything. Estimates here use assumed speeds and exclude waiting.</p></article>
+        <article class="tip-card"><span class="tip-no">06</span><h3>Report what's wrong</h3><p>Spot a wrong route or fare? Use “Report incorrect info” on any result so it can be reviewed.</p></article>
+      </div>
+    </section>
+
     <section class="fare-section" id="fares">
       <div class="fare-copy"><span class="section-kicker light-kicker">NO FARE SURPRISES</span><h2>Make room for<br><em>the journey.</em></h2><p>Get a simple sample fare estimate and plan your commuting budget before heading out.</p><div class="fare-note"><span>ⓘ</span> Estimates are illustrative and may not reflect current official fares.</div></div>
       <div class="fare-calculator">
@@ -126,6 +141,12 @@
         <label class="calc-field">TRAVEL DISTANCE <div class="range-line"><input type="range" id="distance" min="1" max="40" step="0.1" value="5"><strong><span id="distanceValue">5</span> km</strong></div></label>
         <div class="trip-fare-hint" id="tripFareHint" hidden><span id="tripFareText"></span><button type="button" class="btn-link" id="useTripDistance">Use this distance</button></div>
         <div class="fare-breakdown" id="fareBreakdown" aria-live="polite"></div>
+        <details class="budget"><summary>Commute budget</summary>
+          <div class="budget-row">
+            <label>TRIPS PER DAY <select id="budgetTrips"><option value="1">1</option><option value="2" selected>2 (there and back)</option><option value="3">3</option><option value="4">4</option></select></label>
+            <label>DAYS PER WEEK <select id="budgetDays"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option></select></label>
+          </div>
+          <p class="budget-out" id="budgetOut" aria-live="polite"></p></details>
         <details class="fare-assumptions"><summary>Assumptions behind this estimate</summary><ul id="fareAssumptions"></ul></details>
         <div class="estimate-row"><div><small>ESTIMATED ONE-WAY FARE</small><strong id="fareAmount">₱15.00</strong></div><span class="estimate-tag">SAMPLE ESTIMATE</span></div>
         <button class="btn btn-gold" id="calculateFare" type="button">Update estimate <span>→</span></button>
@@ -151,7 +172,7 @@
     <section class="closing-cta"><div><span class="section-kicker light-kicker">YOUR NEXT STOP STARTS HERE</span><h2>Less guesswork.<br><em>More go.</em></h2></div><a href="#route-search" class="btn btn-gold">Plan your journey <span>↗</span></a><div class="cta-decoration">SS</div></section>
   </main>
 
-  <footer class="footer"><a class="brand footer-brand" href="#"><span class="brand-mark">S<span>↗</span></span><span>sakay<span class="brand-light">sense</span></span></a><p>Navigate smarter. Travel better.</p><span>© <span id="year"></span> SakaySense · A commuter information prototype</span></footer>
+  <footer class="footer"><a class="brand footer-brand" href="#"><img class="brand-logo" src="logo.svg" alt="" width="38" height="38"><span>sakay<span class="brand-light">sense</span></span></a><p>Navigate smarter. Travel better.</p><button type="button" class="btn-link install-btn" id="installBtn" hidden>Install app</button><span>© <span id="year"></span> SakaySense · A commuter information prototype</span></footer>
   <div class="toast" id="toast" role="status"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/utils.js"></script>
@@ -159,11 +180,14 @@
   <script src="js/fare-rules.js"></script>
   <script src="js/routes-data.js"></script>
   <script src="js/geocoder.js"></script>
+  <script src="js/roads.js"></script>
   <script src="js/map.js"></script>
   <script src="js/fare.js"></script>
+  <script src="js/guide.js"></script>
   <script src="js/routes.js"></script>
   <script src="js/location-field.js"></script>
   <script src="js/saved.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/reports.js"></script>
   <script src="app.js"></script>
 </body>

@@ -5,7 +5,7 @@ const path = require("node:path");
 
 global.window = global;
 global.localStorage = (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), clear: () => m.clear() }; })();
-["utils", "data", "fare-rules", "routes-data", "fare", "routes", "saved", "reports"].forEach((f) => require(path.join("..", "SakaySense", "js", f + ".js")));
+["utils", "data", "fare-rules", "routes-data", "roads", "fare", "guide", "routes", "saved", "share", "reports"].forEach((f) => require(path.join("..", "SakaySense", "js", f + ".js")));
 const SS = window.SakaySense;
 
 test("fare: base fare covers first baseKm", () => {
@@ -69,4 +69,44 @@ test("reports: validation rules", () => {
   assert.match(V(ok, [{ ...ok, createdAt: now - 1000 }], now), /already/);
   const many = Array.from({ length: 5 }, (_, i) => ({ location: "L" + i, transport: "t", issue: "i", createdAt: now - 1000 * i }));
   assert.match(V(ok, many, now), /5 reports/);
+});
+
+test("roads: parses an OSRM response into [lat,lng] coords with km and minutes", () => {
+  const r = SS.Roads.parse({ code: "Ok", routes: [{ distance: 5230, duration: 780, geometry: { coordinates: [[124.64, 8.48], [124.65, 8.49]] } }] });
+  assert.deepStrictEqual(r.coords, [[8.48, 124.64], [8.49, 124.65]]);
+  assert.ok(Math.abs(r.km - 5.23) < 1e-9);
+  assert.strictEqual(r.minutes, 13);
+});
+test("roads: rejects bad or empty responses", () => {
+  assert.strictEqual(SS.Roads.parse(null), null);
+  assert.strictEqual(SS.Roads.parse({ code: "NoRoute", routes: [] }), null);
+  assert.strictEqual(SS.Roads.parse({ code: "Ok", routes: [{ distance: 1, geometry: { coordinates: [[1, 2]] } }] }), null);
+  assert.strictEqual(SS.Roads.parse({ code: "Ok", routes: [{ distance: 1, geometry: { coordinates: [[1, "x"], [2, 3]] } }] }), null);
+});
+test("routes: a real road distance replaces the straight-line estimate", () => {
+  const o = { lat: 8.4778, lng: 124.6459 }, d = { lat: 8.4562, lng: 124.6307 };
+  const est = SS.Routes.plan(o, d, "regular"), real = SS.Routes.plan(o, d, "regular", { roadKm: 6.5 });
+  assert.strictEqual(est.roadSource, "estimate");
+  assert.strictEqual(real.roadSource, "osrm");
+  assert.strictEqual(real.roadKm, 6.5);
+});
+
+test("share: a trip survives encode → decode", () => {
+  const o = { name: "Cogon Market", lat: 8.4778, lng: 124.6459 }, d = { name: "SM City CDO", lat: 8.4562, lng: 124.6307 };
+  const t = SS.Share.decode("#" + SS.Share.encode(o, d));
+  assert.strictEqual(t.origin.name, "Cogon Market");
+  assert.ok(Math.abs(t.destination.lat - 8.4562) < 1e-6);
+});
+test("share: bad, tampered or private links are rejected", () => {
+  assert.strictEqual(SS.Share.decode("#explore"), null);
+  assert.strictEqual(SS.Share.decode("#trip=%7Bnot-json"), null);
+  assert.strictEqual(SS.Share.decode("#trip=" + encodeURIComponent(JSON.stringify({ o: ["A", "x", 1], d: ["B", 1, 2] }))), null);
+  assert.strictEqual(SS.Share.encode({ name: "My current location", id: "geolocation", lat: 8.4, lng: 124.6 }, { name: "B", lat: 8.5, lng: 124.7 }), null);
+});
+test("guide: gives steps for a normal trip and none for a very short one", () => {
+  const o = { name: "A", lat: 8.4778, lng: 124.6459 }, d = { name: "B", lat: 8.4562, lng: 124.6307 };
+  const steps = SS.Guide.steps(SS.Routes.plan(o, d, "student"), "jeepney", "student", o, d);
+  assert.ok(steps.length >= 5);
+  assert.ok(steps.some((x) => /Para po/.test(x.text)));
+  assert.deepStrictEqual(SS.Guide.steps(SS.Routes.plan(o, { name: "C", lat: 8.47781, lng: 124.64591 }, "regular"), "jeepney", "regular", o, d), []);
 });

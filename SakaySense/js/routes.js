@@ -43,11 +43,12 @@
   }
 
   /** Build everything the UI needs for a trip. */
-  function plan(origin, dest, category) {
+  function plan(origin, dest, category, opts) {
     const straightKm = haversineKm(origin, dest);
-    const roadKm = straightKm * SS.TRAVEL_MODEL.circuity;
+    const real = opts && Number.isFinite(opts.roadKm) && opts.roadKm > 0 ? opts.roadKm : null;
+    const roadKm = real !== null ? real : straightKm * SS.TRAVEL_MODEL.circuity;
     const legacy = SS.LEGACY_ROUTE_NOTES[`${origin.suggestionId}|${dest.suggestionId}`] || null;
-    const result = { straightKm, roadKm, legacy, verified: [], estimates: [], tooClose: straightKm < SS.TRAVEL_MODEL.shortTripKm };
+    const result = { straightKm, roadKm, roadSource: real !== null ? "osrm" : "estimate", legacy, verified: [], estimates: [], tooClose: straightKm < SS.TRAVEL_MODEL.shortTripKm };
     if (result.tooClose) return result;
 
     result.verified = matchVerified(origin, dest).map((m) => {
@@ -114,7 +115,8 @@
   }
 
   function render(container, origin, dest, category, handlers) {
-    const p = plan(origin, dest, category);
+    const road = handlers && handlers.road ? handlers.road : null;
+    const p = plan(origin, dest, category, { roadKm: road && road.km });
     const catLabel = SS.FARE_MODEL.categories[category];
     const frag = document.createDocumentFragment();
 
@@ -122,8 +124,10 @@
       el("div", { class: "trip-line" }, el("strong", { text: origin.name }), el("span", { class: "trip-arrow", "aria-hidden": "true", text: "→" }), el("strong", { text: dest.name })),
       el("div", { class: "trip-stats" },
         el("span", {}, el("small", { text: "STRAIGHT-LINE" }), formatKm(p.straightKm)),
-        el("span", {}, el("small", { text: "EST. ROAD DISTANCE" }), p.tooClose ? "—" : `≈ ${formatKm(p.roadKm)}`)),
-      el("p", { class: "trip-caption", text: "The dashed line on the map is only a straight link between your two points. It is not a jeepney, bus or motorela route. Road distance is a rough estimate (straight line × 1.3)." })));
+        el("span", {}, el("small", { text: p.roadSource === "osrm" ? "ROAD DISTANCE" : "EST. ROAD DISTANCE" }), p.tooClose ? "—" : `${p.roadSource === "osrm" ? "" : "≈ "}${formatKm(p.roadKm)}`)),
+      el("p", { class: "trip-caption", text: p.roadSource === "osrm" ? "The blue line follows real roads (driving path from OpenStreetMap data). Jeepneys, buses and motorelas may take different streets, so this is not an official route." : (handlers && handlers.roadStatus === "loading" ? "Finding the road path…" : "Road path unavailable right now, so the map shows a straight link between your two points and distance is estimated (straight line × 1.3). Neither is a transit route.") })));
+
+    if (handlers && handlers.roadStatus === "loading" && !p.tooClose) frag.append(el("div", { class: "road-loading", role: "status" }, el("span", { "aria-hidden": "true" }), "Finding the road path…"));
 
     if (p.tooClose) {
       frag.append(el("div", { class: "result-empty" }, el("strong", { text: "These two places are very close." }), el("p", { text: `They are about ${formatKm(p.straightKm)} apart in a straight line — walking may be easier than riding.` })));
@@ -140,6 +144,8 @@
     const rerender = () => render(container, origin, dest, category, handlers);
     const reportCtx = (label) => () => handlers && handlers.reportIncorrect && handlers.reportIncorrect({ origin, dest, label });
     frag.append(controls(rerender));
+    const guide = SS.Guide.render(p, view.mode === "all" ? "jeepney" : view.mode, category, origin, dest);
+    if (guide) frag.append(guide);
     const verified = sortItems(filterItems(p.verified)), estimates = sortItems(filterItems(p.estimates));
     if (!verified.length && !estimates.length) frag.append(el("div", { class: "result-empty" }, el("strong", { text: "No options for that vehicle type." }), el("p", { text: "Choose “All” to see every estimate." })));
 
@@ -189,10 +195,12 @@
 
     frag.append(el("div", { class: "result-actions" },
       el("button", { type: "button", class: "btn btn-ghost", on: { click: () => handlers && handlers.useDistance && handlers.useDistance(p) } }, "Use this distance in the fare estimator ", el("span", { text: "↓" })),
-      el("button", { type: "button", class: "btn btn-ghost", on: { click: () => handlers && handlers.saveTrip && handlers.saveTrip() } }, "Save this trip ", el("span", { text: "☆" }))));
+      el("button", { type: "button", class: "btn btn-ghost", on: { click: () => handlers && handlers.saveTrip && handlers.saveTrip() } }, "Save this trip ", el("span", { text: "☆" })),
+      el("button", { type: "button", class: "btn btn-ghost", on: { click: () => handlers && handlers.shareTrip && handlers.shareTrip() } }, "Share this trip ", el("span", { text: "↗" }))));
 
     frag.append(el("p", { class: "result-disclaimer", text: "Estimates only. Fares use the app's sample rates and times use assumed average speeds — they are not official figures, schedules or live data. Please confirm routes and fares with the driver, operator or local authority." }));
     container.replaceChildren(frag);
+    container.querySelectorAll(".route-card").forEach((c, i) => c.style.setProperty("--i", i));
     return p;
   }
 
