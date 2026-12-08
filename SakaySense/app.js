@@ -41,6 +41,14 @@
       return;
     }
     const planned = SS.Routes.render($("routeResults"), state.origin, state.destination, state.category, {
+      saveTrip() {
+        const res = SS.Saved.toggleSaved(state.origin, state.destination);
+        SS.Saved.render();
+        toast({ saved: "Trip saved on this device.", removed: "Saved trip removed.", full: "Saved trips are full (20). Remove one first.", invalid: "This trip can't be saved (e.g. 'My current location')." }[res]);
+      },
+      reportIncorrect({ origin, dest, label }) {
+        SS.Reports.prefill({ location: `${origin.name} → ${dest.name}`, issue: "Incorrect route or fare info", details: `About: ${label}. ` });
+      },
       useDistance(p) {
         SS.Fare.setDistance(p.roadKm);
         $("fares").scrollIntoView({ behavior: SS.util.prefersReducedMotion() ? "auto" : "smooth" });
@@ -48,8 +56,19 @@
       },
     });
     state.planned = planned;
+    if (SS.Saved.addRecent(state.origin, state.destination)) SS.Saved.render();
     if (!planned.tooClose) SS.Fare.setTrip({ km: planned.roadKm, from: state.origin.name, to: state.destination.name });
     else SS.Fare.setTrip(null);
+  }
+
+  /* Load a recent/saved trip into both fields, then plan it. */
+  function loadTrip(trip) {
+    originField.setPlace(trip.origin, true);
+    destField.setPlace(trip.destination, true);
+    state.origin = trip.origin; state.destination = trip.destination;
+    SS.Map.setPoint("origin", trip.origin);
+    SS.Map.setPoint("destination", trip.destination);
+    updateHero(); describeMap(); findRoutes();
   }
 
   function onPlaceChange(kind, place) {
@@ -168,6 +187,7 @@
     SS.Reports.getTripPlace = (which) => (which === "origin" ? state.origin : state.destination);
     SS.Reports.init();
     initPlanner();
+    SS.Saved.init({ onPick: loadTrip });
     describeMap();
     showHint();
     SS.__app = { state, findRoutes }; // handy for debugging in the console
