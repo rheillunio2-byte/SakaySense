@@ -9,6 +9,7 @@
   const SS = (window.SakaySense = window.SakaySense || {});
   const { $, el, storageGet, storageSet, toast } = SS.util;
   const KEY = "sakaysense-reports";
+  const LIMITS = { minLocation: 3, maxLocation: 120, maxDetails: 500, perHour: 5, duplicateMs: 10 * 60 * 1000 };
 
   let memoryFallback = null; // used if localStorage is unavailable
 
@@ -43,7 +44,7 @@
       el("div", {},
         el("strong", { text: text(record.issue, "Delay report") }),
         el("p", { text: `${text(record.location, "Unknown area")} · ${text(record.transport, "Transport")}` }),
-        el("small", { text: `${text(record.details, "No additional details")} · Saved on this device` })),
+        el("small", { text: `${text(record.details, "No additional details")} · Unverified · Saved on this device` })),
       el("div", { class: "report-side" },
         el("span", { class: "report-time", text: relativeTime(record.createdAt) }),
         el("button", { type: "button", class: "report-delete", "aria-label": `Delete report: ${text(record.issue, "Delay report")} at ${text(record.location, "unknown area")}`, dataset: { index: String(rawIndex) }, text: "Delete" })));
@@ -71,14 +72,40 @@
     $("reportLocation").setAttribute("aria-invalid", message ? "true" : "false");
   }
 
+  /** Returns an error message, or "" when the report is acceptable. Exported for tests. */
+  function validate(r, existing, now) {
+    const t = now || Date.now(), L = LIMITS;
+    if (!r.location) return "Please enter the location or area.";
+    if (r.location.length < L.minLocation) return `Location must be at least ${L.minLocation} characters.`;
+    if (r.location.length > L.maxLocation) return `Location must be ${L.maxLocation} characters or fewer.`;
+    if ((r.details || "").length > L.maxDetails) return `Details must be ${L.maxDetails} characters or fewer.`;
+    const mine = (existing || []).filter((x) => x && Number.isFinite(x.createdAt));
+    if (mine.filter((x) => t - x.createdAt < 3600000).length >= L.perHour) return `You've reached ${L.perHour} reports this hour. Please try again later.`;
+    if (mine.some((x) => t - x.createdAt < L.duplicateMs && x.location === r.location && x.transport === r.transport && x.issue === r.issue)) return "You already sent this report a moment ago.";
+    return "";
+  }
+
+  /** Fill the form (used by "Report incorrect info" on route cards) and bring it into view. */
+  function prefill({ location, issue, details }) {
+    $("reportLocation").value = (location || "").slice(0, LIMITS.maxLocation);
+    if (issue) $("reportIssue").value = issue;
+    $("reportDetails").value = (details || "").slice(0, LIMITS.maxDetails);
+    setError("");
+    $("reports").scrollIntoView({ behavior: SS.util.prefersReducedMotion() ? "auto" : "smooth" });
+    $("reportDetails").focus({ preventScroll: true });
+  }
+
   function init() {
     $("reportForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const location = $("reportLocation").value.trim();
-      if (!location) { setError("Please enter the location or area."); $("reportLocation").focus(); return; }
-      setError("");
-      const report = { location, transport: $("reportTransport").value, issue: $("reportIssue").value, details: $("reportDetails").value.trim(), createdAt: Date.now() };
+      const details = $("reportDetails").value.trim();
+      const transport = $("reportTransport").value, issue = $("reportIssue").value;
       const list = readRaw().slice();
+      const problem = validate({ location, details, transport, issue }, list);
+      if (problem) { setError(problem); $("reportLocation").focus(); return; }
+      setError("");
+      const report = { location, transport, issue, details, createdAt: Date.now(), status: "unverified" };
       list.push(report);
       writeRaw(list);
       e.target.reset();
@@ -120,5 +147,5 @@
     render();
   }
 
-  SS.Reports = { init, render, relativeTime, getTripPlace: null };
+  SS.Reports = { init, render, relativeTime, validate, prefill, LIMITS, getTripPlace: null };
 })();

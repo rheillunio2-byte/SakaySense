@@ -3,7 +3,7 @@
  * IMPORTANT: nothing in this file is an official route, fare or schedule.
  *  - PLACE_SUGGESTIONS are search shortcuts. They hold a search phrase, NOT coordinates:
  *    the real position always comes from OpenStreetMap (Nominatim) when picked.
- *  - FARE_MODEL keeps the original prototype's sample rates (unchanged).
+ *  - Fare rules live in js/fare-rules.js (single, documented file to update).
  *  - TRAVEL_MODEL holds assumptions used only to give a rough time / road-distance estimate.
  */
 (function () {
@@ -37,20 +37,6 @@
     "sm-cdo|cogon-market": { mode: "Jeepney route options", fare: "₱13–₱20", detail: "Illustrative route suggestion · verify route and fare locally" },
     "centrio|ustp": { mode: "Jeepney / Motorela options", fare: "₱13–₱20", detail: "Illustrative route suggestion · verify route and fare locally" },
     "ayala|ustp": { mode: "Jeepney / Motorela options", fare: "₱13–₱20", detail: "Illustrative route suggestion · verify route and fare locally" },
-  };
-
-  /* Sample fare model — identical to the original prototype's numbers.
-     fare = base + max(0, km - baseKm) * perKm ; Student / Senior = 20% off. NOT an official fare matrix. */
-  SS.FARE_MODEL = {
-    baseKm: 4,
-    discountRate: 0.2,
-    modes: {
-      jeepney: { label: "Jeepney", base: 13, perKm: 3 },
-      bus: { label: "Bus (Orostco / Donsal)", base: 15, perKm: 4 },
-      motorela: { label: "Motorela", base: 15, perKm: 4 },
-    },
-    categories: { regular: "Regular", student: "Student", senior: "Senior Citizen" },
-    maxKm: 40,
   };
 
   /* Rough assumptions for estimates only (average door-to-door speeds incl. stops, km/h). */

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <noscript><p style="padding:16px;text-align:center;background:#faf3df">SakaySense needs JavaScript to search places, show the map and estimate fares.</p></noscript>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="SakaySense home"><span class="brand-mark">S<span>↗</span></span><span>sakay<span class="brand-light">sense</span></span></a>
@@ -97,6 +98,7 @@
           </div>
           <button class="btn btn-primary search-btn" type="submit">Find routes <span>→</span></button>
         </form>
+        <div id="tripShortcuts" class="trip-shortcuts" aria-label="Recent and saved trips"></div>
         <div id="routeResults" class="route-results" aria-live="polite"></div>
       </div>
       <div class="map-panel">
@@ -124,6 +126,7 @@
         <label class="calc-field">TRAVEL DISTANCE <div class="range-line"><input type="range" id="distance" min="1" max="40" step="0.1" value="5"><strong><span id="distanceValue">5</span> km</strong></div></label>
         <div class="trip-fare-hint" id="tripFareHint" hidden><span id="tripFareText"></span><button type="button" class="btn-link" id="useTripDistance">Use this distance</button></div>
         <div class="fare-breakdown" id="fareBreakdown" aria-live="polite"></div>
+        <details class="fare-assumptions"><summary>Assumptions behind this estimate</summary><ul id="fareAssumptions"></ul></details>
         <div class="estimate-row"><div><small>ESTIMATED ONE-WAY FARE</small><strong id="fareAmount">₱15.00</strong></div><span class="estimate-tag">SAMPLE ESTIMATE</span></div>
         <button class="btn btn-gold" id="calculateFare" type="button">Update estimate <span>→</span></button>
       </div>
@@ -134,13 +137,13 @@
       <div class="reports-layout">
         <div class="report-list"><div class="list-top"><h3>Recent community reports</h3><span class="live-label"><i></i> <span id="reportCount">DEMO FEED</span></span></div><div id="reportList"></div><button type="button" class="btn-link clear-reports" id="clearReports" hidden>Delete all my saved reports</button></div>
         <form class="report-form" id="reportForm" novalidate><div class="form-title"><span class="section-kicker">SHARE AN UPDATE</span><h3>Report a delay</h3><p>Help fellow commuters by sharing what you observe.</p></div>
-          <label class="calc-field">LOCATION / AREA<input id="reportLocation" required placeholder="e.g. Divisoria, CDO" aria-describedby="reportError"></label>
+          <label class="calc-field">LOCATION / AREA<input id="reportLocation" required maxlength="120" placeholder="e.g. Divisoria, CDO" aria-describedby="reportError"></label>
           <div class="fill-chips"><span>Quick fill:</span><button type="button" data-fill-from="origin">My starting point</button><button type="button" data-fill-from="destination">My destination</button></div>
           <p class="inline-error" id="reportError" role="alert" hidden></p>
           <label class="calc-field">TRANSPORT TYPE<select id="reportTransport"><option>Jeepney</option><option>Bus (Orostco)</option><option>Bus (Donsal)</option><option>Motorela</option><option>Other</option></select></label>
-          <label class="calc-field">WHAT'S HAPPENING?<select id="reportIssue"><option>Traffic delay</option><option>Long waiting time</option><option>Route disruption</option><option>Vehicle breakdown</option><option>Other delay</option></select></label>
-          <label class="calc-field">ADDITIONAL DETAILS<textarea id="reportDetails" rows="2" placeholder="Share helpful details (optional)"></textarea></label>
-          <button class="btn btn-primary full-btn" type="submit">Submit report <span>→</span></button><small class="form-disclaimer">Prototype only. Reports are stored in this browser and are not sent to an authority.</small>
+          <label class="calc-field">WHAT'S HAPPENING?<select id="reportIssue"><option>Traffic delay</option><option>Long waiting time</option><option>Route disruption</option><option>Vehicle breakdown</option><option>Other delay</option><option>Incorrect route or fare info</option></select></label>
+          <label class="calc-field">ADDITIONAL DETAILS<textarea id="reportDetails" rows="2" maxlength="500" placeholder="Share helpful details (optional)"></textarea></label>
+          <button class="btn btn-primary full-btn" type="submit">Submit report <span>→</span></button><small class="form-disclaimer">Prototype only. Reports are unverified, stored in this browser and not sent to any authority or moderator.</small>
         </form>
       </div>
     </section>
@@ -153,12 +156,14 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/utils.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/fare-rules.js"></script>
   <script src="js/routes-data.js"></script>
   <script src="js/geocoder.js"></script>
   <script src="js/map.js"></script>
   <script src="js/fare.js"></script>
   <script src="js/routes.js"></script>
   <script src="js/location-field.js"></script>
+  <script src="js/saved.js"></script>
   <script src="js/reports.js"></script>
   <script src="app.js"></script>
 </body>

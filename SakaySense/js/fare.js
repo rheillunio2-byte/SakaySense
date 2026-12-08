@@ -30,6 +30,8 @@
       [r.extraKm > 0 ? `Additional ${r.extraKm.toFixed(1)} km × ${formatPeso(r.perKm)}` : "Additional distance", formatPeso(r.extraCharge)],
     ];
     if (r.discountRate) rows.push([`${SS.FARE_MODEL.categories[category]} discount (${Math.round(r.discountRate * 100)}%)`, "−" + formatPeso(r.discount)]);
+    const ul = $("fareAssumptions");
+    if (ul) ul.replaceChildren(...SS.fareAssumptions().map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
     const box = $("fareBreakdown");
     box.replaceChildren(...rows.map(([label, value]) => {
       const row = document.createElement("div");
@@ -73,7 +75,7 @@
     input.step = "0.1";
     ["distance", "transportType"].forEach((id) => $(id).addEventListener("input", render));
     $("fareCategory").addEventListener("input", () => { render(); if (onCategoryChange) onCategoryChange($("fareCategory").value); });
-    $("calculateFare").addEventListener("click", () => { render(); toast("Sample fare estimate updated."); });
+    $("calculateFare").addEventListener("click", () => { render(); toast(SS.FARE_MODEL.meta.status === "official" ? "Fare estimate updated." : "Sample fare estimate updated."); });
     $("useTripDistance").addEventListener("click", () => {
       if (!trip) return;
       setDistance(trip.km);

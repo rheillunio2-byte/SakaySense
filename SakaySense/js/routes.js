@@ -73,7 +73,7 @@
     return el("div", {}, el("dt", { text: label }), el("dd", { class: muted ? "muted" : null }, value));
   }
 
-  function card({ mode, badge, badgeClass, title, fare, fareNote, rows, notes, from, to }) {
+  function card({ mode, badge, badgeClass, title, fare, fareNote, rows, notes, onReport }) {
     const info = SS.TRAVEL_MODEL.modes[mode];
     return el("article", { class: "route-card" },
       el("header", {},
@@ -83,7 +83,34 @@
           el("strong", { text: fare === null ? "Check locally" : formatPeso(fare) }),
           el("small", { text: fareNote }))),
       el("dl", { class: "route-meta" }, rows),
-      notes.length ? el("ul", { class: "route-notes" }, notes.map((n) => el("li", { text: n }))) : null);
+      notes.length ? el("ul", { class: "route-notes" }, notes.map((n) => el("li", { text: n }))) : null,
+      onReport ? el("button", { type: "button", class: "card-report", on: { click: onReport } }, "⚑ Report incorrect info") : null);
+  }
+
+  /* ---------- filter + sort (view state survives re-renders) ---------- */
+  const view = { mode: "all", sort: "default" };
+  const SORTS = [["default", "Best match"], ["fare", "Lowest fare"], ["time", "Shortest time"]];
+
+  function sortItems(items) {
+    if (view.sort === "default") return items;
+    const key = (x) => (view.sort === "fare" ? x.fare : x.minutes ? x.minutes[0] : null);
+    return items.slice().sort((a, b) => {
+      const ka = key(a), kb = key(b);
+      if (ka === null && kb === null) return 0;
+      if (ka === null) return 1; // unknown values go last
+      if (kb === null) return -1;
+      return ka - kb;
+    });
+  }
+  const filterItems = (items) => (view.mode === "all" ? items : items.filter((x) => x.mode === view.mode));
+
+  function controls(rerender) {
+    const chip = (value, label) => el("button", { type: "button", class: "chip" + (view.mode === value ? " is-on" : ""), "aria-pressed": String(view.mode === value), on: { click: () => { view.mode = value; rerender(); } } }, label);
+    const select = el("select", { "aria-label": "Sort options", on: { change: (e) => { view.sort = e.target.value; rerender(); } } },
+      SORTS.map(([v, l]) => el("option", { value: v, selected: view.sort === v, text: l })));
+    return el("div", { class: "result-controls" },
+      el("div", { class: "chip-row", role: "group", "aria-label": "Filter by vehicle" }, chip("all", "All"), ...Object.keys(SS.FARE_MODEL.modes).map((m) => chip(m, SS.TRAVEL_MODEL.modes[m].label.split(" ")[0]))),
+      el("label", { class: "sort-label" }, "Sort ", select));
   }
 
   function render(container, origin, dest, category, handlers) {
@@ -110,9 +137,15 @@
         el("p", { text: `${p.legacy.mode} · ${p.legacy.fare} · ${p.legacy.detail}` })));
     }
 
-    if (p.verified.length) {
+    const rerender = () => render(container, origin, dest, category, handlers);
+    const reportCtx = (label) => () => handlers && handlers.reportIncorrect && handlers.reportIncorrect({ origin, dest, label });
+    frag.append(controls(rerender));
+    const verified = sortItems(filterItems(p.verified)), estimates = sortItems(filterItems(p.estimates));
+    if (!verified.length && !estimates.length) frag.append(el("div", { class: "result-empty" }, el("strong", { text: "No options for that vehicle type." }), el("p", { text: "Choose “All” to see every estimate." })));
+
+    if (verified.length) {
       frag.append(el("h4", { class: "result-heading", text: "Routes from route data" }));
-      p.verified.forEach((v) => {
+      verified.forEach((v) => {
         const r = v.route;
         const info = SS.FARE_MODEL.modes[v.mode];
         const mins = v.minutes || null;
@@ -130,12 +163,13 @@
             metaRow("Transfers", Number.isFinite(r.transfers) ? (r.transfers === 0 ? "None" : String(r.transfers)) : "Not specified", !Number.isFinite(r.transfers)),
           ],
           notes: [r.notes, r.source ? `Source: ${r.source}` : null].filter(Boolean),
+          onReport: reportCtx(`${info.label}${r.name ? " · " + r.name : ""} (route data)`),
         }));
       });
     }
 
-    frag.append(el("h4", { class: "result-heading", text: p.verified.length ? "Other options (estimates)" : "Transport options (estimates)" }));
-    p.estimates.forEach((e) => {
+    if (estimates.length) frag.append(el("h4", { class: "result-heading", text: verified.length ? "Other options (estimates)" : "Transport options (estimates)" }));
+    estimates.forEach((e) => {
       const info = SS.FARE_MODEL.modes[e.mode];
       frag.append(card({
         mode: e.mode, badge: "Estimate", badgeClass: "badge-est", title: info.label,
@@ -149,16 +183,18 @@
           metaRow("Transfers", "Not determined", true),
         ],
         notes: e.notes,
+        onReport: reportCtx(`${info.label} (estimate)`),
       }));
     });
 
     frag.append(el("div", { class: "result-actions" },
-      el("button", { type: "button", class: "btn btn-ghost", on: { click: () => handlers && handlers.useDistance && handlers.useDistance(p) } }, "Use this distance in the fare estimator ", el("span", { text: "↓" }))));
+      el("button", { type: "button", class: "btn btn-ghost", on: { click: () => handlers && handlers.useDistance && handlers.useDistance(p) } }, "Use this distance in the fare estimator ", el("span", { text: "↓" })),
+      el("button", { type: "button", class: "btn btn-ghost", on: { click: () => handlers && handlers.saveTrip && handlers.saveTrip() } }, "Save this trip ", el("span", { text: "☆" }))));
 
     frag.append(el("p", { class: "result-disclaimer", text: "Estimates only. Fares use the app's sample rates and times use assumed average speeds — they are not official figures, schedules or live data. Please confirm routes and fares with the driver, operator or local authority." }));
     container.replaceChildren(frag);
     return p;
   }
 
-  SS.Routes = { plan, render, matchVerified };
+  SS.Routes = { plan, render, matchVerified, _view: view };
 })();
