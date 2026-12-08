@@ -190,3 +190,69 @@
 .fare-assumptions summary{cursor:pointer;font-weight:700}
 .fare-assumptions ul{margin:8px 0 0;padding-left:18px}
 @media (prefers-reduced-motion:reduce){.route-card{animation:none;transition:none}}
+
+/* ---- v4: logo, motion, road path ---- */
+.brand{display:inline-flex;align-items:center;gap:10px}
+.brand-logo{display:block;width:38px;height:38px;border-radius:11px;box-shadow:0 6px 16px #0a293b33;transition:transform .35s cubic-bezier(.2,1.3,.4,1)}
+.brand:hover .brand-logo{transform:rotate(-6deg) scale(1.06)}
+.footer-brand .brand-logo{width:32px;height:32px}
+.topbar{transition:box-shadow .3s ease,background-color .3s ease}
+.topbar.is-scrolled{box-shadow:0 8px 26px #0a293b1a}
+
+.hero-route{stroke-dasharray:1;stroke-dashoffset:1;animation:routeDraw 2.2s cubic-bezier(.4,0,.2,1) .4s forwards}
+@keyframes routeDraw{to{stroke-dashoffset:0}}
+
+.js-reveal .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease var(--d,0ms),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+.js-reveal .reveal.is-in{opacity:1;transform:none}
+
+.route-card{animation:appear .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
+.result-empty,.legacy-note,.trip-summary{animation:appear .35s ease both}
+.btn,.chip,.trip-chip,.swap-btn{transition:transform .18s ease,background-color .2s ease,box-shadow .2s ease,border-color .2s ease,color .2s ease}
+.btn:hover{transform:translateY(-2px)}
+.btn:active,.chip:active,.trip-chip:active,.swap-btn:active{transform:scale(.97)}
+.transport-card{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease}
+.transport-card:hover{transform:translateY(-6px)}
+.transport-card .vehicle-art{transition:transform .5s cubic-bezier(.2,1.3,.4,1)}
+.transport-card:hover .vehicle-art{transform:translateX(8px) scale(1.08)}
+.ss-pin span{animation:pinDrop .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pinDrop{from{opacity:0;transform:translateY(-26px) rotate(-45deg)}to{opacity:1;transform:translateY(0) rotate(-45deg)}}
+.lg-road{display:inline-block;width:22px;height:5px;border-radius:3px;background:#0e7890;box-shadow:0 0 0 2px #fff;vertical-align:middle;margin-right:8px}
+.leaflet-fade-anim .leaflet-popup{transition:opacity .25s ease}
+
+@media (prefers-reduced-motion:reduce){
+  .hero-route{animation:none;stroke-dashoffset:0}
+  .js-reveal .reveal{opacity:1;transform:none;transition:none}
+  .route-card,.result-empty,.legacy-note,.trip-summary,.ss-pin span{animation:none}
+  .btn,.transport-card,.brand-logo{transition:none}
+  html{scroll-behavior:auto}
+}
+
+/* ---- v5: guide, tips, budget, share, loading ---- */
+.guide{margin-top:12px;border:1px solid #d9e8e3;border-radius:12px;background:#f3f9f7;padding:12px 15px;animation:appear .4s ease both}
+.guide summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--navy)}
+.guide ol{list-style:none;counter-reset:g;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.guide li{counter-increment:g;position:relative;padding-left:34px;font-size:11px;line-height:1.5;color:#41555f}
+.guide li::before{content:counter(g);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
+.guide li strong{display:block;color:var(--navy);font-size:11px}
+.guide-note{margin:10px 0 0;font-size:9px;color:#7c898d}
+.road-loading{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11px;font-weight:600;color:#52646d}
+.road-loading span{flex:0 0 60px;height:6px;border-radius:4px;background:linear-gradient(90deg,#e3ece6 25%,#0e7890 50%,#e3ece6 75%);background-size:200% 100%;animation:shimmer 1.1s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.budget{margin:10px 0;font-size:11px;color:#52646d}
+.budget summary{cursor:pointer;font-weight:700}
+.budget-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.budget-row label{font-size:9px;font-weight:800;letter-spacing:1px;color:#8a9699;display:grid;gap:4px}
+.budget-row select{font:inherit;font-size:12px;padding:6px 8px;border:1px solid #e3e9e4;border-radius:8px;background:#fff;color:var(--navy)}
+.budget-out{margin:10px 0 0;font-weight:700;color:var(--navy);line-height:1.5}
+.tips-section{max-width:1240px;margin:0 auto}
+.tips-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+.tip-card{background:#fff;border:1px solid #e7ece7;border-radius:14px;padding:22px;transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease}
+.tip-card:hover{transform:translateY(-5px);box-shadow:0 16px 36px #0a293b14}
+.tip-no{font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--gold)}
+.tip-card h3{margin:8px 0 6px;font-size:16px;color:var(--navy)}
+.tip-card p{margin:0;font-size:12px;line-height:1.6;color:#5d6e76}
+.install-btn{margin-left:12px}
+.install-btn[hidden]{display:none}
+@media (max-width:900px){.tips-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.tips-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.guide,.road-loading span{animation:none}.tip-card{transition:none}}

@@ -20,16 +20,37 @@
   let trip = null; // {km, from, to} of the currently planned trip (estimated road distance)
   let onCategoryChange = null;
 
+  /* Smoothly count the fare to its new value (instant when reduced motion is requested). */
+  let tweenRaf = 0, shown = null;
+  function tween(node, to) {
+    cancelAnimationFrame(tweenRaf);
+    const from = shown === null ? to : shown;
+    shown = to;
+    if (SS.util.prefersReducedMotion() || from === to) { node.textContent = formatPeso(to); return; }
+    const t0 = performance.now(), D = 350;
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / D), v = from + (to - from) * (1 - Math.pow(1 - t, 3));
+      node.textContent = formatPeso(t < 1 ? v : to);
+      if (t < 1) tweenRaf = requestAnimationFrame(step);
+    };
+    tweenRaf = requestAnimationFrame(step);
+  }
+
   function render() {
     const km = Number($("distance").value), mode = $("transportType").value, category = $("fareCategory").value;
     const r = calc(mode, category, km);
     $("distanceValue").textContent = Number.isInteger(km) ? km : km.toFixed(1);
-    $("fareAmount").textContent = formatPeso(r.total);
+    tween($("fareAmount"), r.total);
     const rows = [
       ["Base fare (first " + SS.FARE_MODEL.baseKm + " km)", formatPeso(r.base)],
       [r.extraKm > 0 ? `Additional ${r.extraKm.toFixed(1)} km × ${formatPeso(r.perKm)}` : "Additional distance", formatPeso(r.extraCharge)],
     ];
     if (r.discountRate) rows.push([`${SS.FARE_MODEL.categories[category]} discount (${Math.round(r.discountRate * 100)}%)`, "−" + formatPeso(r.discount)]);
+    const bt = Number($("budgetTrips").value), bd = Number($("budgetDays").value);
+    if (Number.isFinite(bt) && Number.isFinite(bd)) {
+      const week = r.total * bt * bd;
+      $("budgetOut").textContent = `≈ ${formatPeso(week)} per week · ≈ ${formatPeso(week * 4)} per 4 weeks, if every trip costs ${formatPeso(r.total)} (${SS.FARE_MODEL.meta.status === "official" ? "estimate" : "sample estimate"}).`;
+    }
     const ul = $("fareAssumptions");
     if (ul) ul.replaceChildren(...SS.fareAssumptions().map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
     const box = $("fareBreakdown");
@@ -73,7 +94,7 @@
     const input = $("distance");
     input.max = SS.FARE_MODEL.maxKm;
     input.step = "0.1";
-    ["distance", "transportType"].forEach((id) => $(id).addEventListener("input", render));
+    ["distance", "transportType", "budgetTrips", "budgetDays"].forEach((id) => $(id).addEventListener("input", render));
     $("fareCategory").addEventListener("input", () => { render(); if (onCategoryChange) onCategoryChange($("fareCategory").value); });
     $("calculateFare").addEventListener("click", () => { render(); toast(SS.FARE_MODEL.meta.status === "official" ? "Fare estimate updated." : "Sample fare estimate updated."); });
     $("useTripDistance").addEventListener("click", () => {

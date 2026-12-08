@@ -1,0 +1,11 @@
+{
+  "name": "SakaySense — Cagayan de Oro commuter guide",
+  "short_name": "SakaySense",
+  "description": "Plan trips, see road paths, estimate fares and report incorrect info in Cagayan de Oro.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#081b33",
+  "theme_color": "#081b33",
+  "icons": [{ "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

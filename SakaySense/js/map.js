@@ -7,7 +7,7 @@
   const SS = (window.SakaySense = window.SakaySense || {});
   const { el, prefersReducedMotion } = SS.util;
 
-  const state = { map: null, markers: {}, circle: null, line: null, container: null, tileErrors: 0, noticeEl: null };
+  const state = { map: null, markers: {}, circle: null, line: null, road: null, roadKey: null, anim: null, container: null, tileErrors: 0, noticeEl: null };
 
   function pinIcon(kind, letter) {
     return L.divIcon({
@@ -82,13 +82,14 @@
 
     // Legend (bottom left)
     makeControl("bottomleft", () => {
-      const open = window.innerWidth > 640;
+      const open = false; // collapsed by default so it never hides the route
       return el("details", { class: "map-legend", open },
         el("summary", { text: "Legend" }),
         el("ul", {},
           el("li", {}, el("i", { class: "lg lg-origin", text: "A" }), "Starting point"),
           el("li", {}, el("i", { class: "lg lg-dest", text: "B" }), "Destination"),
-          el("li", {}, el("i", { class: "lg lg-line" }), "Straight-line link (not a transit route)")));
+          el("li", {}, el("i", { class: "lg lg-road" }), "Road path (driving, via OpenStreetMap)"),
+          el("li", {}, el("i", { class: "lg lg-line" }), "Straight link (shown if road path is unavailable)")));
     }).addTo(map);
 
     // Notice strip (tile errors etc.)
@@ -116,6 +117,7 @@
   /** kind: "origin" | "destination"; place: {name,address,lat,lng,accuracy?} or null to remove. */
   function setPoint(kind, place, opts) {
     if (!state.map) return;
+    if (!(opts && opts.quiet)) clearRoute();
     const existing = state.markers[kind];
     if (existing) { existing.remove(); delete state.markers[kind]; }
     if (kind === "origin" && state.circle) { state.circle.remove(); state.circle = null; }
@@ -145,6 +147,7 @@
     const o = state.markers.origin, d = state.markers.destination;
     const animate = !prefersReducedMotion();
     if (o && d) {
+      if (state.road) { fit(); return; } // a road path is already shown
       state.line = L.polyline([o.getLatLng(), d.getLatLng()], { color: "#0e7890", weight: 3, opacity: 0.85, dashArray: "6 9", interactive: true })
         .bindTooltip("Straight-line link only — not a transit route", { sticky: true })
         .addTo(map);
@@ -159,9 +162,10 @@
   function fit() {
     const map = state.map;
     if (!map) return;
+    if (state.road) { map.fitBounds(state.road.getBounds(), { padding: [70, 70], maxZoom: 16, animate: !prefersReducedMotion() }); return; }
     const o = state.markers.origin, d = state.markers.destination;
     const animate = !prefersReducedMotion();
-    if (o && d) map.fitBounds(L.latLngBounds([o.getLatLng(), d.getLatLng()]), { padding: [60, 60], maxZoom: 16, animate });
+    if (o && d) map.fitBounds(L.latLngBounds([o.getLatLng(), d.getLatLng()]), { padding: [70, 70], maxZoom: 16, animate });
     else if (o || d) map.setView((o || d).getLatLng(), 15, { animate });
     else recenter();
   }
@@ -171,7 +175,58 @@
     state.map.setView([SS.CDO.center.lat, SS.CDO.center.lng], SS.CDO.zoom, { animate: !prefersReducedMotion() });
   }
 
+  function stopAnim() { if (state.anim) { cancelAnimationFrame(state.anim.raf); if (state.anim.dot) state.anim.dot.remove(); state.anim = null; } }
+
+  function clearRoute() {
+    stopAnim();
+    if (state.road) { state.road.remove(); state.road = null; }
+    if (state.casing) { state.casing.remove(); state.casing = null; }
+    state.roadKey = null;
+  }
+
+  /** Draw a road-following path (array of [lat,lng]). The line draws itself, then a small dot travels along it.
+   *  Same key twice in a row is a no-op (e.g. when only the passenger category changes). */
+  function setRoute(coords, key) {
+    const map = state.map;
+    if (!map || !Array.isArray(coords) || coords.length < 2) return false;
+    if (key && key === state.roadKey && state.road) return true;
+    clearRoute();
+    if (state.line) { state.line.remove(); state.line = null; }
+    state.roadKey = key || null;
+    const reduce = prefersReducedMotion();
+    state.casing = L.polyline(reduce ? coords : [coords[0]], { color: "#ffffff", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(map);
+    state.road = L.polyline(reduce ? coords : [coords[0]], { color: "#0e7890", weight: 5, opacity: 0.95, lineCap: "round", lineJoin: "round" })
+      .bindTooltip("Road path (driving) — jeepneys, buses and motorelas may use different streets", { sticky: true }).addTo(map);
+    // markers stay above the path
+    Object.values(state.markers).forEach((m) => m.setZIndexOffset(1000));
+    map.fitBounds(L.latLngBounds(coords), { padding: [70, 70], maxZoom: 16, animate: !reduce });
+    if (reduce) return true;
+
+    const anim = (state.anim = { raf: 0, dot: null });
+    const total = coords.length, DRAW_MS = Math.min(1400, 600 + total * 1.2), t0 = performance.now();
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const frame = (now) => {
+      if (state.anim !== anim) return;
+      const t = Math.min(1, (now - t0) / DRAW_MS), n = Math.max(2, Math.floor(ease(t) * total));
+      const part = coords.slice(0, n);
+      state.road.setLatLngs(part); state.casing.setLatLngs(part);
+      if (t < 1) { anim.raf = requestAnimationFrame(frame); return; }
+      // traveller dot loops along the finished path
+      anim.dot = L.circleMarker(coords[0], { radius: 6, color: "#fff", weight: 3, fillColor: "#daa520", fillOpacity: 1, interactive: false }).addTo(map);
+      const LOOP_MS = 6000, t1 = performance.now();
+      const run = (tt) => {
+        if (state.anim !== anim) return;
+        const p = ((tt - t1) % LOOP_MS) / LOOP_MS;
+        anim.dot.setLatLng(coords[Math.min(total - 1, Math.floor(p * total))]);
+        anim.raf = requestAnimationFrame(run);
+      };
+      anim.raf = requestAnimationFrame(run);
+    };
+    anim.raf = requestAnimationFrame(frame);
+    return true;
+  }
+
   function invalidate() { if (state.map) state.map.invalidateSize(); }
 
-  SS.Map = { init, setPoint, fit, recenter, invalidate, isAvailable: () => !!state.map, _state: state };
+  SS.Map = { init, setPoint, setRoute, clearRoute, fit, recenter, invalidate, isAvailable: () => !!state.map, _state: state };
 })();
