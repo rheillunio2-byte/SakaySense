@@ -58,6 +58,9 @@ With an interactive map and flexible location search, SakaySense aims to make pu
 | **Fare Estimator** | View estimated fares based on passenger categories. |
 | **Passenger Categories** | Supports Regular, Student, and Senior Citizen fare categories. |
 | **Delay Reports** | Report and review transportation delays. |
+| **Filters & Sorting** | Filter options by vehicle type and sort by lowest fare or shortest time. |
+| **Recent & Saved Trips** | Re-open recent searches and favorite trips (stored in your browser only). |
+| **Report Incorrect Info** | One-tap report from any route card, prefilled with the trip details. |
 | **Responsive Interface** | Designed for convenient use across desktop and mobile screens. |
 
 ---
@@ -195,15 +198,42 @@ Open the project folder in Visual Studio Code.
 
 ### 4. Run the Application
 
-You can open `index.html` directly in your browser or use the Live Server extension in Visual Studio Code.
+The app is a static site (HTML, CSS, vanilla JavaScript) with **no build step and no required environment variables**. The app lives in the `SakaySense/` folder.
 
-If using Live Server:
+```bash
+npm start          # serves SakaySense/ at http://localhost:5173 (uses npx serve)
+# or: python3 -m http.server 5173 --directory SakaySense
+```
 
-1. Open the project in Visual Studio Code.
-2. Install the Live Server extension if necessary.
-3. Right-click `index.html`.
-4. Select **Open with Live Server**.
-5. Open the local address displayed in your browser.
+Open the printed address. Serving over `http://localhost` (or `https://`) is needed for location sharing; opening `index.html` directly still works for everything else.
+
+### 5. Run the Checks
+
+```bash
+npm test           # 10 dependency-free unit tests (fare, routes, saved trips, report validation); Node 18+
+npm run check      # syntax check of every script
+```
+
+### Environment Variables and API Keys
+
+None. Basemap tiles (Esri / OpenStreetMap / OpenTopoMap) and place search (OpenStreetMap Nominatim) need no key. Do not add paid or key-based services to the front end; any key placed in client code is public.
+
+### Deployment
+
+Because it is a static site, deploy the `SakaySense/` folder as-is:
+
+- **GitHub Pages:** Settings → Pages → deploy from a branch, and publish the `SakaySense/` folder (use a GitHub Action or copy its contents to `/docs`).
+- **Netlify / Cloudflare Pages / Vercel:** build command empty, publish directory `SakaySense`.
+
+Nominatim's usage policy limits heavy traffic; for a public launch with many users, host your own geocoder or add caching.
+
+## 🧮 Updating Fare Rules
+
+All fare numbers live in **`SakaySense/js/fare-rules.js`** (base fare, per-km rate, base distance, discount rate, and a `meta` block). They are currently **sample rates, not official fares**. When official rates are confirmed, edit the numbers, set `meta.status` to `"official"`, and fill `meta.source` and `meta.lastChecked`. The in-app assumptions list and labels follow those fields. The formula is documented at the top of the file.
+
+## 🛤️ Adding Verified Routes
+
+`SakaySense/js/routes-data.js` ships **empty on purpose**. Add a route only after verifying it (LTFRB, City Transport Office, or your own survey) and fill its `source` field. Routes with stop coordinates appear as "Route data" cards; everything else is labelled "Estimate".
 
 ---
 
@@ -239,6 +269,13 @@ Unless supported by verified sources or official integrations:
 - Map markers do not indicate live vehicle positions.
 - The application does not claim official real-time vehicle tracking.
 
+**Still needs official verification / not yet built:**
+
+- Fare rules are sample rates; no official LTFRB / City fare matrix is bundled.
+- No verified route dataset (names, stops, coordinates, schedules) is bundled, so route paths on the map are not drawn; the dashed map line is only a straight link.
+- Community reports are stored in the browser only. There is no backend, shared feed or moderation; they are labelled "Unverified". Real moderation needs a server (for example a small API with an admin review queue).
+- Demo feed entries are examples, not real reports.
+
 Always verify important transportation information with the appropriate operators or local authorities.
 
 ---
@@ -249,6 +286,8 @@ SakaySense may use browser location services when a user chooses to access their
 
 Location permission is controlled through the browser. Users can decline or revoke permission through their browser settings.
 
+Recent searches, saved trips and reports are kept in your browser's localStorage only; "My current location" is never saved. Clear them from the app or by clearing site data.
+
 Do not submit sensitive personal information through reports or other application features.
 
 ---
@@ -257,21 +296,20 @@ Do not submit sensitive personal information through reports or other applicatio
 
 ```text
 SakaySense/
-│
-├── images/
-│   ├── Delay Reports.PNG
-│   ├── Fare Estimator.PNG
-│   ├── Main Page.PNG
-│   ├── Trip Planner.PNG
-│   └── Vehicle Options.PNG
-│
-├── index.html
-├── styles.css
-├── app.js
-├── README.md
-├── CONTRIBUTING.md
-├── LICENSE
-└── .gitignore
+├── images/                # README screenshots
+├── SakaySense/            # the web app (deploy this folder)
+│   ├── index.html
+│   ├── styles.css
+│   ├── app.js             # wiring / state
+│   └── js/
+│       ├── fare-rules.js  # editable, documented fare rules
+│       ├── routes-data.js # verified routes (empty by default)
+│       ├── data.js        # place shortcuts, travel assumptions, demo reports
+│       ├── fare.js, routes.js, saved.js, reports.js
+│       └── map.js, geocoder.js, location-field.js, utils.js
+├── tests/core.test.js     # npm test
+├── package.json
+├── README.md, CONTRIBUTING.md, LICENSE
 ```
 
 *The structure above represents the main project files; additional assets or configuration files may be present.*
