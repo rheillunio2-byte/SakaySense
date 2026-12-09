@@ -91,7 +91,7 @@
     function filterSuggestions(q) {
       const needle = q.trim().toLowerCase();
       if (!needle) return { items: SS.PLACE_SUGGESTIONS.slice(0, 8), title: "Suggested places in Cagayan de Oro" };
-      const items = SS.PLACE_SUGGESTIONS.filter((s) => s.name.toLowerCase().includes(needle) || s.category.toLowerCase().includes(needle) || s.id.includes(needle)).slice(0, 4);
+      const items = SS.PLACE_SUGGESTIONS.filter((s) => s.name.toLowerCase().includes(needle) || s.category.toLowerCase().includes(needle) || s.id.includes(needle) || (s.aliases || []).some((a) => a.includes(needle))).slice(0, 4);
       return { items, title: "Suggested places" };
     }
 
@@ -148,14 +148,27 @@
       setOpen(false);
       say(`Locating ${s.name}…`);
       try {
-        const results = await SS.Geocoder.search(s.query, { outside: false, signal: ctrl.signal });
-        if (mine !== seq) return;
-        if (!results.length) {
-          input.removeAttribute("aria-busy");
-          say(`Couldn't find ${s.name} on the map. Try typing its name or address.`, true);
+        // 1) Bundled, verified coordinates: instant, no network, cannot "not be found".
+        if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) {
+          commit({ id: `local-${s.id}`, name: s.name, address: s.address || "", lat: s.lat, lng: s.lng, suggestionId: s.id });
           return;
         }
-        commit({ ...results[0], name: s.name, suggestionId: s.id });
+        // 2) Look the place up, trying each known name for it in turn.
+        let found = null;
+        for (const q of s.queries || [s.query]) {
+          const results = await SS.Geocoder.search(q, { outside: false, signal: ctrl.signal });
+          if (mine !== seq) return;
+          if (results.length) { found = results[0]; break; }
+        }
+        if (found) { commit({ ...found, name: s.name, suggestionId: s.id }); return; }
+        // 3) Last resort: an approximate point, clearly labelled so nobody mistakes it for the exact spot.
+        if (s.fallback) {
+          commit({ id: `approx-${s.id}`, name: s.name, address: s.fallback.address || "Approximate position", lat: s.fallback.lat, lng: s.fallback.lng, suggestionId: s.id });
+          say(`${s.name}: using an approximate position, since the map search found no exact match. Check it on the map.`, true);
+          return;
+        }
+        input.removeAttribute("aria-busy");
+        say(`Couldn't find ${s.name} on the map. Try typing its name or address.`, true);
       } catch (err) {
         if (err && err.name === "AbortError") return;
         if (mine !== seq) return;

@@ -110,3 +110,20 @@ test("guide: gives steps for a normal trip and none for a very short one", () =>
   assert.ok(steps.some((x) => /Para po/.test(x.text)));
   assert.deepStrictEqual(SS.Guide.steps(SS.Routes.plan(o, { name: "C", lat: 8.47781, lng: 124.64591 }, "regular"), "jeepney", "regular", o, d), []);
 });
+
+test("places: SM malls use bundled verified coordinates inside Cagayan de Oro", () => {
+  const byId = (id) => SS.PLACE_SUGGESTIONS.find((p) => p.id === id);
+  for (const id of ["sm-cdo", "sm-downtown"]) {
+    const p = byId(id);
+    assert.ok(Number.isFinite(p.lat) && Number.isFinite(p.lng), id + " has coordinates");
+    assert.ok(p.lat > 8.3 && p.lat < 8.7 && p.lng > 124.4 && p.lng < 124.9, id + " is in CDO");
+    assert.ok(/^https:\/\//.test(p.source), id + " cites a source");
+  }
+  assert.ok(byId("sm-cdo").aliases.includes("sm city cagayan de oro"), "old mall name still finds it");
+  assert.notStrictEqual(byId("sm-cdo").lng, byId("sm-downtown").lng);
+});
+test("places: Agora tries several names, then an approximate fallback", () => {
+  const a = SS.PLACE_SUGGESTIONS.find((p) => p.id === "agora-terminal");
+  assert.ok(a.queries.length >= 3);
+  assert.ok(a.fallback && /Approximate/i.test(a.fallback.address));
+});

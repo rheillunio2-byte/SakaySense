@@ -20,7 +20,7 @@
 
   function showHint() {
     $("routeResults").replaceChildren(el("span", { class: "result-hint" }, "Popular destinations: ",
-      ...[["sm-cdo", "SM City CDO"], ["cogon-market", "Cogon Market"], ["ustp", "USTP"]].map(([id, name]) =>
+      ...[["sm-cdo", "SM Uptown"], ["sm-downtown", "SM Downtown"], ["agora-terminal", "Agora"], ["ustp", "USTP"]].map(([id, name]) =>
         el("button", { type: "button", dataset: { place: id }, text: name }))));
     state.planned = null;
     roadSeq += 1; handlers.road = null; // cancel any road lookup still in flight
@@ -220,7 +220,39 @@
     targets.forEach((t, i) => { t.classList.add("reveal"); t.style.setProperty("--d", `${(i % 3) * 90}ms`); io.observe(t); });
   }
 
+  /* Light / dark theme. The early script in <head> sets the first value; this wires the toggle. */
+  function initTheme() {
+    const btn = $("themeToggle"), meta = document.querySelector('meta[name="theme-color"]');
+    const apply = (t) => {
+      document.documentElement.dataset.theme = t;
+      btn.setAttribute("aria-pressed", String(t === "dark"));
+      btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      btn.firstElementChild.textContent = t === "dark" ? "☀" : "☾";
+      if (meta) meta.setAttribute("content", t === "dark" ? "#050d18" : "#081b33");
+    };
+    apply(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    btn.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      apply(next);
+      SS.util.storageSet("sakaysense-theme", next);
+    });
+  }
+
+  /* Highlight the section in view on the mobile bottom bar. */
+  function initBottomNav() {
+    const links = [...document.querySelectorAll("#bottomNav a")];
+    if (!links.length || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.classList.toggle("is-active", a.dataset.sec === e.target.id));
+    }), { rootMargin: "-40% 0px -50% 0px" });
+    links.forEach((a) => { const sec = document.getElementById(a.dataset.sec); if (sec) io.observe(sec); });
+  }
+
   function initChrome() {
+    initTheme();
+    initBottomNav();
+    if (SS.util.prefersReducedMotion()) { const dot = document.querySelector(".hero-dot"); if (dot) dot.remove(); }
     initMotion();
     $("year").textContent = new Date().getFullYear();
     const toggle = $("menuToggle"), nav = $("mobileNav");

@@ -7,7 +7,7 @@
   const SS = (window.SakaySense = window.SakaySense || {});
   const { el, prefersReducedMotion } = SS.util;
 
-  const state = { map: null, markers: {}, circle: null, line: null, road: null, roadKey: null, anim: null, container: null, tileErrors: 0, noticeEl: null };
+  const state = { map: null, markers: {}, circle: null, line: null, road: null, roadKey: null, anim: null, userMoved: false, container: null, tileErrors: 0, noticeEl: null };
 
   function pinIcon(kind, letter) {
     return L.divIcon({
@@ -48,7 +48,7 @@
       showFallback("The map library could not be loaded. Check your internet connection and reload the page.");
       return false;
     }
-    const map = L.map(container, { center: [SS.CDO.center.lat, SS.CDO.center.lng], zoom: SS.CDO.zoom, minZoom: 3, worldCopyJump: true });
+    const map = L.map(container, { center: [SS.CDO.center.lat, SS.CDO.center.lng], zoom: SS.CDO.zoom, minZoom: 3, worldCopyJump: true, zoomAnimation: false /* programmatic fits during a zoom animation are silently dropped by Leaflet, which left the trip off-screen */ });
     state.map = map;
 
     // Basemaps that need NO API key. (CARTO's free raster tiles now require a key, and OpenStreetMap's own tile
@@ -63,14 +63,41 @@
       maxZoom: 17, subdomains: "abc",
       attribution: osmCredit + ', SRTM | &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)',
     });
-    L.control.layers({ "Street map (Esri)": tiles, "OpenStreetMap Standard": osmTiles, "Topographic (OpenTopoMap)": topoTiles }, null, { position: "topright", collapsed: true }).addTo(map);
-    [tiles, osmTiles, topoTiles].forEach((layer) => {
+    const hotTiles = L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", { maxZoom: 19, subdomains: "abc", attribution: osmCredit + ', Tiles <a href="https://www.hotosm.org/" target="_blank" rel="noopener">HOT</a>' });
+    L.control.layers({ "Street map (Esri)": tiles, "OpenStreetMap Standard": osmTiles, "OpenStreetMap Humanitarian": hotTiles, "Topographic (OpenTopoMap)": topoTiles }, null, { position: "topright", collapsed: true }).addTo(map);
+
+    /* Basemap failover: if the active basemap never loads (blocked network, ad blocker, provider outage), the map
+     * switches to the next free provider instead of staying gray. A manual choice in the layers menu is respected. */
+    const chain = [tiles, osmTiles, hotTiles, topoTiles];
+    let active = tiles, loaded = 0;
+    function failover(reason) {
+      const next = chain[chain.indexOf(active) + 1];
+      if (!next) { notice("Map tiles couldn't load from any provider. Check your connection or ad blocker — search, fares and road paths still work."); return false; }
+      map.removeLayer(active); next.addTo(map);
+      active = next; loaded = 0; state.tileErrors = 0;
+      notice(`${reason} Switched to another basemap.`);
+      return true;
+    }
+    map.on("baselayerchange", (e) => { active = e.layer; loaded = 0; state.tileErrors = 0; notice(""); });
+    chain.forEach((layer) => {
+      layer.on("tileload", () => { if (layer !== active) return; loaded += 1; state.tileErrors = 0; if (loaded === 1) notice(""); });
       layer.on("tileerror", () => {
+        if (layer !== active) return;
         state.tileErrors += 1;
-        if (state.tileErrors === 4) notice("Some map tiles couldn't load. Check your connection, or switch basemap with the layers button.");
+        if (loaded === 0 && state.tileErrors >= 3) failover("Map tiles didn't load.");
+        else if (loaded > 0 && state.tileErrors === 6) notice("Some map tiles couldn't load. Check your connection, or switch basemap with the layers button.");
       });
-      layer.on("tileload", () => { if (state.tileErrors >= 4) { state.tileErrors = 0; notice(""); } });
     });
+    // Silent failures (requests that hang) never raise tileerror, so also watch the clock.
+    let checks = 0;
+    const watch = setInterval(() => {
+      checks += 1;
+      if (loaded > 0 || checks > chain.length + 1) { clearInterval(watch); return; }
+      failover("Map tiles are taking too long.");
+    }, 7000);
+    // Gray-map classic: the map was created before its box had a final size.
+    map.whenReady(() => { [0, 250, 800].forEach((ms) => setTimeout(() => { map.invalidateSize(); if (!state.userMoved) fit(); }, ms)); });
+    window.addEventListener("load", () => map.invalidateSize());
 
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
 
@@ -96,8 +123,11 @@
     state.noticeEl = el("div", { class: "map-notice", role: "status", hidden: true });
     container.appendChild(state.noticeEl);
 
-    if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(container);
-    else window.addEventListener("resize", () => map.invalidateSize());
+    // Re-measure, and re-fit the trip, whenever the map box changes size (unless the person has already panned it).
+    map.on("dragstart", () => { state.userMoved = true; });
+    const onResize = () => { map.invalidateSize(); if (!state.userMoved) fit(); };
+    if (window.ResizeObserver) new ResizeObserver(onResize).observe(container);
+    else window.addEventListener("resize", onResize);
     return true;
   }
 
@@ -117,7 +147,7 @@
   /** kind: "origin" | "destination"; place: {name,address,lat,lng,accuracy?} or null to remove. */
   function setPoint(kind, place, opts) {
     if (!state.map) return;
-    if (!(opts && opts.quiet)) clearRoute();
+    if (!(opts && opts.quiet)) { clearRoute(); state.userMoved = false; }
     const existing = state.markers[kind];
     if (existing) { existing.remove(); delete state.markers[kind]; }
     if (kind === "origin" && state.circle) { state.circle.remove(); state.circle = null; }
@@ -162,7 +192,7 @@
   function fit() {
     const map = state.map;
     if (!map) return;
-    if (state.road) { map.fitBounds(state.road.getBounds(), { padding: [70, 70], maxZoom: 16, animate: !prefersReducedMotion() }); return; }
+    if (state.road && state.roadBounds) { map.fitBounds(state.roadBounds, { padding: [70, 70], maxZoom: 16, animate: !prefersReducedMotion() }); return; }
     const o = state.markers.origin, d = state.markers.destination;
     const animate = !prefersReducedMotion();
     if (o && d) map.fitBounds(L.latLngBounds([o.getLatLng(), d.getLatLng()]), { padding: [70, 70], maxZoom: 16, animate });
@@ -182,6 +212,7 @@
     if (state.road) { state.road.remove(); state.road = null; }
     if (state.casing) { state.casing.remove(); state.casing = null; }
     state.roadKey = null;
+    state.roadBounds = null;
   }
 
   /** Draw a road-following path (array of [lat,lng]). The line draws itself, then a small dot travels along it.
@@ -191,8 +222,10 @@
     if (!map || !Array.isArray(coords) || coords.length < 2) return false;
     if (key && key === state.roadKey && state.road) return true;
     clearRoute();
+    state.userMoved = false;
     if (state.line) { state.line.remove(); state.line = null; }
     state.roadKey = key || null;
+    state.roadBounds = L.latLngBounds(coords); // full path, because the line is drawn progressively
     const reduce = prefersReducedMotion();
     state.casing = L.polyline(reduce ? coords : [coords[0]], { color: "#ffffff", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(map);
     state.road = L.polyline(reduce ? coords : [coords[0]], { color: "#0e7890", weight: 5, opacity: 0.95, lineCap: "round", lineJoin: "round" })
