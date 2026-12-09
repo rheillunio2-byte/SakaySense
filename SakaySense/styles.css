@@ -256,3 +256,112 @@
 @media (max-width:900px){.tips-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.tips-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.guide,.road-loading span{animation:none}.tip-card{transition:none}}
+
+/* ---- v6: map hardening, mode accents, bottom nav, floating hero, dark theme ---- */
+.map{background:#e9eff0 linear-gradient(#d6e0e2 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#d6e0e2 1px,transparent 1px) 0 0/48px 48px}
+.leaflet-container{background:transparent;font-family:inherit}
+.leaflet-tile-pane{transition:filter .4s ease}
+
+.route-card{border-left:4px solid #cfe0d6}
+.route-card[data-mode="jeepney"]{border-left-color:#0e7890}
+.route-card[data-mode="bus"]{border-left-color:#3b6fd4}
+.route-card[data-mode="motorela"]{border-left-color:#d99a1b}
+
+.theme-toggle{width:42px;height:42px;border-radius:12px;border:1px solid #e3e9e4;background:#fff;color:var(--navy);cursor:pointer;font-size:17px;display:grid;place-items:center;margin-left:8px;transition:transform .25s ease,background-color .25s ease}
+.theme-toggle:hover{transform:rotate(-12deg) scale(1.06)}
+.map-card{animation:floaty 7s ease-in-out infinite}
+.floating-note{animation:floaty 6s ease-in-out -2s infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+.bottom-nav{display:none}
+@media (max-width:760px){
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .bottom-nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:18px;background:rgba(8,27,51,.94);backdrop-filter:blur(14px);box-shadow:0 14px 34px #081b3340}
+  .bottom-nav a{display:grid;justify-items:center;gap:2px;padding:7px 2px;border-radius:12px;font-size:10px;font-weight:700;color:#9fb8c6;transition:background-color .25s ease,color .25s ease,transform .2s ease}
+  .bottom-nav a span{font-size:16px;line-height:1}
+  .bottom-nav a.is-active{background:#ffffff1c;color:#fff}
+  .bottom-nav a:active{transform:scale(.94)}
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  .menu-toggle{display:none}
+}
+
+/* ---------- dark theme ---------- */
+[data-theme="dark"]{color-scheme:dark}
+[data-theme="dark"] body{background:#07121f;color:#d3e0e7}
+[data-theme="dark"] .ambient{opacity:.12}
+[data-theme="dark"] .topbar{background:rgba(7,18,31,.86)}
+[data-theme="dark"] .mobile-nav{background:rgba(7,18,31,.97);border-color:#1b3047}
+[data-theme="dark"] .mobile-nav a{border-color:#16293d}
+[data-theme="dark"] .theme-toggle{background:#101f31;border-color:#223a52;color:#f1c453}
+[data-theme="dark"] .brand,[data-theme="dark"] h1,[data-theme="dark"] h2,[data-theme="dark"] h3,[data-theme="dark"] h4,[data-theme="dark"] strong,[data-theme="dark"] b,[data-theme="dark"] summary{color:#eaf3f7}
+[data-theme="dark"] p,[data-theme="dark"] small,[data-theme="dark"] label,[data-theme="dark"] li,[data-theme="dark"] dd,[data-theme="dark"] dt,[data-theme="dark"] .field-status,[data-theme="dark"] .hero-text,[data-theme="dark"] .section-head>p{color:#a9bcc6}
+[data-theme="dark"] .section-kicker{color:#4cc3dc}
+[data-theme="dark"] .map-card,[data-theme="dark"] .map-chip,[data-theme="dark"] .floating-note,[data-theme="dark"] .search-panel,[data-theme="dark"] .fare-calculator,[data-theme="dark"] .report-list,[data-theme="dark"] .report-form,[data-theme="dark"] .planner-panel,[data-theme="dark"] .field-input,[data-theme="dark"] .pax select,[data-theme="dark"] .suggest-list,[data-theme="dark"] .route-card,[data-theme="dark"] .map-btn,[data-theme="dark"] .map-legend,[data-theme="dark"] .report-delete,[data-theme="dark"] .chip,[data-theme="dark"] .sort-label select,[data-theme="dark"] .budget-row select,[data-theme="dark"] .tip-card,[data-theme="dark"] .calc-field select,[data-theme="dark"] .calc-field input:not([type=range]),[data-theme="dark"] .calc-field textarea,[data-theme="dark"] .suggest-msg .retry-btn{background:#0f1f32;border-color:#223a52;color:#e3eef3}
+[data-theme="dark"] .swap-btn,[data-theme="dark"] .result-hint button,[data-theme="dark"] .icon-btn,[data-theme="dark"] .btn-ghost,[data-theme="dark"] .map-arrow,[data-theme="dark"] .trip-summary,[data-theme="dark"] .fill-chips button,[data-theme="dark"] .trip-chip,[data-theme="dark"] .trip-chip-x,[data-theme="dark"] .map-btn:hover,[data-theme="dark"] .guide{background:#142a40;border-color:#223a52;color:#d9e6ec}
+[data-theme="dark"] .legacy-note,[data-theme="dark"] .result-empty,[data-theme="dark"] .badge-est,[data-theme="dark"] .estimate-tag,[data-theme="dark"] .amber,[data-theme="dark"] .suggest-icon.is-local,[data-theme="dark"] .calc-icon,[data-theme="dark"] .note-icon{background:#2a2410;color:#ecd48a}
+[data-theme="dark"] .legacy-note p,[data-theme="dark"] .result-empty p{color:#ecd48a}
+[data-theme="dark"] .badge-data{background:#12301f;color:#7fd39a}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea,[data-theme="dark"] .field-input input{color:#eaf3f7}
+[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#6f8796}
+[data-theme="dark"] .chip.is-on{background:#2bb3cf;border-color:#2bb3cf;color:#04202a}
+[data-theme="dark"] .guide li::before{background:#2bb3cf;color:#04202a}
+[data-theme="dark"] .route-card[data-mode="bus"]{border-left-color:#6e98ee}
+[data-theme="dark"] .trip-chip:hover,[data-theme="dark"] .swap-btn:hover,[data-theme="dark"] .icon-btn:hover{background:#1a3550}
+[data-theme="dark"] .suggest-list li:hover,[data-theme="dark"] .suggest-list [aria-selected="true"]{background:#16304a}
+[data-theme="dark"] .map{background-color:#0c1a29;background-image:linear-gradient(#162b40 1px,transparent 1px),linear-gradient(90deg,#162b40 1px,transparent 1px);border-color:#223a52}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.75)}
+[data-theme="dark"] .leaflet-bar a,[data-theme="dark"] .leaflet-popup-content-wrapper,[data-theme="dark"] .leaflet-popup-tip{background:#0f1f32;color:#e3eef3;border-color:#223a52}
+[data-theme="dark"] .leaflet-control-layers{background:#0f1f32;color:#e3eef3}
+[data-theme="dark"] .map-credit,[data-theme="dark"] .map-summary,[data-theme="dark"] .result-disclaimer,[data-theme="dark"] .trip-caption{color:#8da2ae}
+[data-theme="dark"] .footer{border-color:#1b3047}
+[data-theme="dark"] .bottom-nav{background:rgba(2,8,16,.94);border:1px solid #1b3047}
+[data-theme="dark"] .fare-assumptions,[data-theme="dark"] .budget{color:#a9bcc6}
+[data-theme="dark"] .budget-out{color:#eaf3f7}
+[data-theme="dark"] .hero-route{stroke:#38bdf8}
+[data-theme="dark"] .map-art svg{filter:brightness(.55) saturate(.8)}
+
+@media (prefers-reduced-motion:reduce){.map-card,.floating-note{animation:none}.theme-toggle{transition:none}}
+
+/* ---- v6.1: accessibility pass (contrast audit) ---- */
+:root:not([data-theme="dark"]) small,
+:root:not([data-theme="dark"]) dt,
+:root:not([data-theme="dark"]) dd.muted,
+:root:not([data-theme="dark"]) .map-credit,
+:root:not([data-theme="dark"]) .form-disclaimer,
+:root:not([data-theme="dark"]) .result-disclaimer,
+:root:not([data-theme="dark"]) .report-time,
+:root:not([data-theme="dark"]) .map-live,
+:root:not([data-theme="dark"]) .transport-number,
+:root:not([data-theme="dark"]) .field>label,
+:root:not([data-theme="dark"]) .pax,
+:root:not([data-theme="dark"]) .sort-label,
+:root:not([data-theme="dark"]) .calc-field,
+:root:not([data-theme="dark"]) .result-heading,
+:root:not([data-theme="dark"]) .trip-group-head,
+:root:not([data-theme="dark"]) .fill-chips span,
+:root:not([data-theme="dark"]) .list-top .live-label,
+:root:not([data-theme="dark"]) .footer p,
+:root:not([data-theme="dark"]) .footer>span{color:#5f7078}
+:root:not([data-theme="dark"]) .tip-no{color:#98720f}
+
+[data-theme="dark"] .topbar{border-bottom-color:#16293d}
+[data-theme="dark"] .transport-card,[data-theme="dark"] .transport-card.jeepney,[data-theme="dark"] .transport-card.bus,[data-theme="dark"] .transport-card.motorela{background:#0f1f32;border-color:#223a52}
+[data-theme="dark"] .transport-card p{color:#a9bcc6}
+[data-theme="dark"] .transport-number{color:#8fb0a3}
+[data-theme="dark"] .mode-icon,[data-theme="dark"] .vehicle-art{background:#16304a}
+[data-theme="dark"] .map-label,[data-theme="dark"] .top-cta,[data-theme="dark"] .text-link,[data-theme="dark"] .card-link{color:#dbe9ef}
+[data-theme="dark"] .top-cta{background:transparent;border-color:#2b4a66}
+[data-theme="dark"] .guide li strong,[data-theme="dark"] .route-price strong,[data-theme="dark"] .fare-breakdown strong,[data-theme="dark"] .estimate-row strong{color:#eaf3f7}
+[data-theme="dark"] .fare-breakdown span{color:#a9bcc6}
+[data-theme="dark"] .trip-stats span{color:#7fd6ea}
+[data-theme="dark"] .btn-primary{background:#1d8aa3;color:#fff}
+[data-theme="dark"] .field>label,[data-theme="dark"] .pax,[data-theme="dark"] .sort-label,[data-theme="dark"] .calc-field,[data-theme="dark"] .result-heading,[data-theme="dark"] .trip-group-head,[data-theme="dark"] .report-time,[data-theme="dark"] .map-live{color:#8da7b6}
+:root:not([data-theme="dark"]) .budget-row label{color:#5f7078}
+
+/* ---- v6.2: mobile overflow + dark map controls ---- */
+html{overflow-x:hidden}
+.ambient{pointer-events:none;max-width:100vw}
+[data-theme="dark"] .leaflet-control-attribution{background:rgba(7,18,31,.82);color:#8da7b6}
+[data-theme="dark"] .leaflet-control-attribution a{color:#7fd6ea}
+[data-theme="dark"] .leaflet-control-scale-line{background:rgba(7,18,31,.7);color:#c5d6df;border-color:#8da7b6}
+body{position:relative;overflow-x:hidden}

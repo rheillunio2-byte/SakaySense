@@ -76,7 +76,7 @@
 
   function card({ mode, badge, badgeClass, title, fare, fareNote, rows, notes, onReport }) {
     const info = SS.TRAVEL_MODEL.modes[mode];
-    return el("article", { class: "route-card" },
+    return el("article", { class: "route-card", dataset: { mode } },
       el("header", {},
         el("span", { class: "mode-icon", "aria-hidden": "true", text: info.icon }),
         el("div", { class: "route-title" }, el("h3", { text: title }), el("span", { class: `badge ${badgeClass}`, text: badge })),

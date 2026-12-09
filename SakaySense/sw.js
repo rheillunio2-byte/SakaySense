@@ -1,7 +1,7 @@
 /* SakaySense service worker — keeps the app shell available offline.
  * Same-origin files: network first, cache as fallback (so updates arrive). Leaflet from unpkg: cached after first load.
  * Map tiles, place search and road routing are never cached here. */
-const CACHE = "sakaysense-v4";
+const CACHE = "sakaysense-v5";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "logo.svg", "manifest.webmanifest",
   "js/utils.js", "js/data.js", "js/fare-rules.js", "js/routes-data.js", "js/geocoder.js", "js/roads.js", "js/map.js", "js/fare.js",
   "js/guide.js", "js/routes.js", "js/location-field.js", "js/saved.js", "js/share.js", "js/reports.js"];
