@@ -64,6 +64,9 @@ With an interactive map and flexible location search, SakaySense aims to make pu
 | **Commute Budget** | See the estimated weekly and 4-week cost from trips per day and days per week. |
 | **Commuter Tips** | General etiquette and safety tips, clearly labelled as non-official. |
 | **Installable & Offline Shell** | Install it as an app (PWA); the interface still opens offline, while the map, search and routing need a connection. |
+| **Dark Mode** | Light/dark theme toggle (remembers your choice, follows your system setting by default), with a contrast-checked palette. |
+| **Mobile Bottom Bar** | App-style quick navigation on phones that highlights the section you are viewing. |
+| **Self-Healing Basemap** | If a map provider is blocked or down, the map automatically switches to another free provider instead of staying gray. |
 | **Filters & Sorting** | Filter options by vehicle type and sort by lowest fare or shortest time. |
 | **Recent & Saved Trips** | Re-open recent searches and favorite trips (stored in your browser only). |
 | **Report Incorrect Info** | One-tap report from any route card, prefilled with the trip details. |
@@ -287,6 +290,16 @@ Unless supported by verified sources or official integrations:
 Always verify important transportation information with the appropriate operators or local authorities.
 
 ---
+
+### Place shortcuts (`js/data.js`)
+
+Shortcut places can carry verified `lat`/`lng` (instant, no search needed) or a list of `queries` to try in turn. **SM City CDO Uptown** (formerly "SM City Cagayan de Oro", renamed in 2022) and **SM CDO Downtown** use bundled coordinates with sources. **Agora Bus Terminal** tries several names, then falls back to an *approximate* Lapasan-area point (clearly labelled). To make Agora exact, put the terminal's coordinates in its entry and delete `fallback`.
+
+### Troubleshooting a gray map
+
+- Serve the app over `http://localhost` or `https://` (not `file://`).
+- The map tries Esri, then OpenStreetMap, OpenStreetMap Humanitarian and OpenTopoMap on its own; if all fail you will see a notice (check your connection or ad blocker).
+- Open the browser console (F12) and check the Network tab for blocked tile requests.
 
 ## 🔐 Privacy
 
