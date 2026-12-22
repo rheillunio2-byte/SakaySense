@@ -64,12 +64,27 @@
       attribution: osmCredit + ', SRTM | &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)',
     });
     const hotTiles = L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", { maxZoom: 19, subdomains: "abc", attribution: osmCredit + ', Tiles <a href="https://www.hotosm.org/" target="_blank" rel="noopener">HOT</a>' });
+    const layers = { "Street map (Esri)": tiles, "OpenStreetMap Standard": osmTiles, "OpenStreetMap Humanitarian": hotTiles, "Topographic (OpenTopoMap)": topoTiles };
+    const remembered = layers[SS.util.storageGet("sakaysense-maplayer", "")];
+    if (remembered && remembered !== tiles) { tiles.remove(); remembered.addTo(map); }
+    // Save only the person's own pick, not an automatic fallback after tile errors.
+    container.addEventListener("change", (e) => {
+      const label = e.target.closest(".leaflet-control-layers-base label");
+      if (label) SS.util.storageSet("sakaysense-maplayer", label.textContent.trim());
+    });
+    const grow = (on) => {
+      container.classList.toggle("is-large", on);
+      const b = container.querySelector("#mapSizeBtn");
+      if (b) { b.textContent = on ? "Smaller map" : "Larger map"; b.setAttribute("aria-pressed", String(on)); }
+    };
+    makeControl("topleft", () => el("button", { type: "button", class: "map-btn", id: "mapSizeBtn", "aria-pressed": "false", on: { click: () => grow(!container.classList.contains("is-large")) } }, "Larger map")).addTo(map);
+    container.addEventListener("keydown", (e) => { if (e.key === "Escape") grow(false); });
     L.control.layers({ "Street map (Esri)": tiles, "OpenStreetMap Standard": osmTiles, "OpenStreetMap Humanitarian": hotTiles, "Topographic (OpenTopoMap)": topoTiles }, null, { position: "topright", collapsed: true }).addTo(map);
 
     /* Basemap failover: if the active basemap never loads (blocked network, ad blocker, provider outage), the map
      * switches to the next free provider instead of staying gray. A manual choice in the layers menu is respected. */
     const chain = [tiles, osmTiles, hotTiles, topoTiles];
-    let active = tiles, loaded = 0;
+    let active = remembered || tiles, loaded = 0;
     function failover(reason) {
       const next = chain[chain.indexOf(active) + 1];
       if (!next) { notice("Map tiles couldn't load from any provider. Check your connection or ad blocker — search, fares and road paths still work."); return false; }

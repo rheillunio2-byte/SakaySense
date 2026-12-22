@@ -58,7 +58,7 @@
     } catch (e) { return fallback; }
   }
   function storageSet(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(key, JSON.stringify(value)); if (typeof document !== "undefined") document.dispatchEvent(new Event("ss:data")); return true; } catch (e) { return false; }
   }
 
   let toastTimer = null;

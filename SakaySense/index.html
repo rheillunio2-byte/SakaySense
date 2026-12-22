@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#081b33" />
   <meta name="description" content="SakaySense helps commuters in Cagayan de Oro search places on an interactive map, explore transport options, estimate fares, and share transportation delay reports." />
-  <title>SakaySense — Navigate Smarter</title>
+  <title>SakaySense 4.0 — Smarter Routes. Better Journeys.</title>
   <script>try{var t=JSON.parse(localStorage.getItem("sakaysense-theme"));if(t!=="light"&&t!=="dark")t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="manifest" href="manifest.webmanifest">
@@ -20,20 +20,22 @@
 <body>
   <noscript><p style="padding:16px;text-align:center;background:#faf3df">SakaySense needs JavaScript to search places, show the map and estimate fares.</p></noscript>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="#" aria-label="SakaySense home"><img class="brand-logo" src="logo.svg" alt="" width="38" height="38"><span>sakay<span class="brand-light">sense</span></span></a>
     <nav class="desktop-nav">
-      <a class="active" href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#tips">Tips</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
+      <a class="active" href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#tips">Tips</a><a href="#dashboard">My commute</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
     </nav>
     <button class="top-cta" id="planTripBtn" type="button">Plan a trip <span>↗</span></button>
     <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark mode"><span aria-hidden="true">☾</span></button>
     <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
   </header>
   <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" hidden>
-    <a href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#tips">Tips</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
+    <a href="#explore">Explore</a><a href="#route-search">Trip planner</a><a href="#tips">Tips</a><a href="#dashboard">My commute</a><a href="#fares">Fare estimator</a><a href="#reports">Delay reports</a>
   </nav>
 
-  <main>
+  <p class="offline-note" id="offlineNote" role="status" hidden>You are offline. Place search, road paths and map tiles need internet.</p>
+  <main id="content">
     <section class="hero" id="explore">
       <div class="hero-copy">
         <div class="eyebrow"><span class="pulse"></span> COMMUTE WITH MORE CONFIDENCE</div>
@@ -114,6 +116,27 @@
       </div>
     </section>
 
+    <section class="section" id="compare" aria-labelledby="compareTitle" hidden>
+      <h2 id="compareTitle">Compare your options</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Mode</th><th scope="col">Fare</th><th scope="col">Time</th><th scope="col">Distance</th></tr></thead><tbody id="compareBody"></tbody></table></div>
+      <p>Estimates from sample fares and road distance. This does not mean a public route runs between these places.</p>
+    </section>
+
+    <section class="section" id="dashboard" aria-labelledby="dashTitle">
+      <h2 id="dashTitle">Your commute</h2>
+      <p id="dashSummary"></p>
+      <ul id="dashTrips" class="dash-trips"></ul>
+    </section>
+
+    <section class="section" id="my-places" aria-labelledby="placesTitle">
+      <h2 id="placesTitle">My places and settings</h2>
+      <p>Kept in this browser only.</p>
+      <button type="button" class="btn btn-gold" id="addFavorite">Save current destination</button>
+      <div class="trip-group"><ul id="favoriteList"></ul></div>
+      <p><label for="defaultCategory">Default passenger type</label> <select id="defaultCategory"></select></p>
+      <button type="button" class="btn-link" id="clearData">Delete my saved data</button>
+    </section>
+
     <section class="section transport-section" id="how-it-works">
       <div class="section-head"><div><span class="section-kicker">MOVE YOUR WAY</span><h2>One city, many ways<br>to get there.</h2></div><p>Explore familiar local transport options and find the information you need before you ride.</p></div>
       <div class="transport-grid">
@@ -179,6 +202,7 @@
   <nav class="bottom-nav" id="bottomNav" aria-label="Quick navigation">
     <a href="#explore" data-sec="explore"><span aria-hidden="true">⌂</span>Home</a>
     <a href="#route-search" data-sec="route-search"><span aria-hidden="true">⤳</span>Plan</a>
+    <a href="#dashboard" data-sec="dashboard"><span aria-hidden="true">◷</span>Commute</a>
     <a href="#fares" data-sec="fares"><span aria-hidden="true">₱</span>Fares</a>
     <a href="#tips" data-sec="tips"><span aria-hidden="true">✦</span>Tips</a>
     <a href="#reports" data-sec="reports"><span aria-hidden="true">⚑</span>Reports</a>
@@ -199,6 +223,9 @@
   <script src="js/saved.js"></script>
   <script src="js/share.js"></script>
   <script src="js/reports.js"></script>
+  <script src="js/prefs.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/enhance.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
