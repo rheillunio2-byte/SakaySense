@@ -23,6 +23,7 @@
       ...[["sm-cdo", "SM Uptown"], ["sm-downtown", "SM Downtown"], ["agora-terminal", "Agora"], ["ustp", "USTP"]].map(([id, name]) =>
         el("button", { type: "button", dataset: { place: id }, text: name }))));
     state.planned = null;
+    SS.Dashboard.compare(null);
     roadSeq += 1; handlers.road = null; // cancel any road lookup still in flight
     SS.Map.clearRoute();
     SS.Fare.setTrip(null);
@@ -63,6 +64,7 @@
   function renderResults() {
     const planned = SS.Routes.render($("routeResults"), state.origin, state.destination, state.category, handlers);
     state.planned = planned;
+    SS.Dashboard.compare(planned);
     if (!planned.tooClose) SS.Fare.setTrip({ km: planned.roadKm, from: state.origin.name, to: state.destination.name });
     else SS.Fare.setTrip(null);
     return planned;
@@ -293,6 +295,8 @@
     showHint();
     const shared = SS.Share.decode(location.hash);
     if (shared) { loadTrip(shared); $("route-search").scrollIntoView({ behavior: "auto" }); toast("Opened a shared trip."); }
+    SS.Prefs.init({ getDestination: () => state.destination, pick: (p) => destField.setPlace(p) });
+    SS.Dashboard.init({ onPick: loadTrip });
     initInstall();
     SS.__app = { state, findRoutes }; // handy for debugging in the console
   }

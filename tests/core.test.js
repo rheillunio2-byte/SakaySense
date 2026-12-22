@@ -5,7 +5,7 @@ const path = require("node:path");
 
 global.window = global;
 global.localStorage = (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), clear: () => m.clear() }; })();
-["utils", "data", "fare-rules", "routes-data", "roads", "fare", "guide", "routes", "saved", "share", "reports"].forEach((f) => require(path.join("..", "SakaySense", "js", f + ".js")));
+["utils", "data", "fare-rules", "routes-data", "roads", "fare", "guide", "routes", "saved", "share", "reports", "prefs", "dashboard", "enhance"].forEach((f) => require(path.join("..", "SakaySense", "js", f + ".js")));
 const SS = window.SakaySense;
 
 test("fare: base fare covers first baseKm", () => {
@@ -126,4 +126,36 @@ test("places: Agora tries several names, then an approximate fallback", () => {
   const a = SS.PLACE_SUGGESTIONS.find((p) => p.id === "agora-terminal");
   assert.ok(a.queries.length >= 3);
   assert.ok(a.fallback && /Approximate/i.test(a.fallback.address));
+});
+
+test("favorites: add, reject duplicates and bad places, remove, clear", () => {
+  global.localStorage.clear();
+  global.localStorage.removeItem = (k) => global.localStorage.setItem(k, "null");
+  const p = { name: "USTP", lat: 8.4857, lng: 124.6565 };
+  assert.strictEqual(SS.Prefs.add(p), "saved");
+  assert.strictEqual(SS.Prefs.add(p), "exists");
+  assert.strictEqual(SS.Prefs.add({ name: "bad", lat: 999, lng: 0 }), "invalid");
+  assert.strictEqual(SS.Prefs.add({ ...p, id: "geolocation" }), "invalid");
+  SS.Prefs.remove(p);
+  assert.strictEqual(SS.Prefs.list().length, 0);
+  SS.Prefs.add(p);
+  SS.Prefs.clearAll();
+  assert.strictEqual(SS.Prefs.list().length, 0);
+});
+
+test("comparison: cheapest first, matches fare calc, empty when too close", () => {
+  const o = { name: "A", lat: 8.4857, lng: 124.6565 }, d = { name: "B", lat: 8.45, lng: 124.62 };
+  const list = SS.Dashboard.rows(SS.Routes.plan(o, d, "regular"));
+  assert.ok(list.length >= 2);
+  list.forEach((r, i) => {
+    assert.strictEqual(r.fare, SS.Fare.calc(r.mode, "regular", r.km).total);
+    if (i) assert.ok(r.fare >= list[i - 1].fare);
+  });
+  assert.deepStrictEqual(SS.Dashboard.rows(SS.Routes.plan(o, o, "regular")), []);
+});
+
+test("guide search matches every word, ignoring case", () => {
+  assert.ok(SS.Enhance.matches("Jeepney fare tips", "FARE jeep"));
+  assert.ok(!SS.Enhance.matches("Jeepney fare tips", "taxi"));
+  assert.ok(SS.Enhance.matches("anything", "  "));
 });

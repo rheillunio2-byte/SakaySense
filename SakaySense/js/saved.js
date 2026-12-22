@@ -69,5 +69,5 @@
 
   function init(opts) { onPick = (opts && opts.onPick) || null; render(); }
 
-  SS.Saved = { init, render, addRecent, toggleSaved, isSaved, _clean: cleanTrip };
+  SS.Saved = { init, render, addRecent, toggleSaved, isSaved, _clean: cleanTrip, list: () => ({ saved: read(SAVED), recent: read(RECENT) }) };
 })();
