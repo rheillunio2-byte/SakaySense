@@ -410,3 +410,19 @@ Rheil Evans Lunio
 <sub>© 2026 Rheil Evans Lunio. Licensed under the MIT License.</sub>
 
 </div>
+
+## Favorite places and settings
+
+Save up to 12 destinations, set a default passenger type, or delete your saved places, trips and reports. Everything stays in your browser.
+
+## New in 4.0
+
+Mode comparison table, commute dashboard from your stored trips, offline notice and larger touch targets. Comparison figures are estimates from sample fares, not verified public routes.
+
+## Screenshots (4.0)
+
+Captured in a test browser without internet access, so web fonts are fallbacks.
+
+![Mode comparison](images/v4/compare.png)
+![Fare estimator](images/v4/fares.png)
+![Delay reports](images/v4/reports.png)
