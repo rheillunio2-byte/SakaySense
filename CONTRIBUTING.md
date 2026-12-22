@@ -253,6 +253,16 @@ If you modify route or fare functionality:
 
 ---
 
+### Automated tests
+
+Run `npm test` and `npm run check` before opening a pull request. Add a test in `tests/core.test.js` for new logic.
+
+### Branch and commit names
+
+Use `feature/short-name`, `fix/short-name` or `docs/short-name` for branches. Start commit messages with a verb, such as `Fix offline cache`.
+
+---
+
 ## 🐛 Reporting Bugs
 
 If you discover a bug, open an Issue in the GitHub repository.
